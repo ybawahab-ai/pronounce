@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pronounce voice generator</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:640px;margin:24px auto;padding:0 16px;color:#14213d}button{font:inherit;padding:12px 18px;border-radius:10px;border:0;background:#14213d;color:#fff}#bar{height:12px;background:#e3ddd0;border-radius:8px;overflow:hidden;margin:12px 0}#bar span{display:block;height:100%;width:0;background:#fca311}pre{font-size:12px;white-space:pre-wrap;max-height:240px;overflow:auto;background:#f6f3ec;padding:8px}</style></head>
+<body><h1>Pronounce · voice generator</h1>
+<p>Runs the free Kokoro voice model in this browser and records every drill item in 6 American voices. Takes about 5–15 minutes. Keep this tab open.</p>
+<button id="go">Start</button>
+<div id="bar"><span></span></div><p id="st">Waiting.</p><pre id="log"></pre>
+<script type="module">
+const ITEMS={"words": ["back", "bad", "bark", "bat", "beach", "bear", "bed", "bet", "better", "big", "bin", "bit", "bitter", "bull", "buy", "cab", "cap", "coat", "cot", "fan", "feel", "fill", "gas", "gate", "get", "guess", "happy", "late", "leave", "let", "live", "man", "men", "mob", "mop", "pack", "pan", "park", "pat", "peach", "pear", "peck", "pen", "pick", "pie", "pig", "pin", "pull", "rice", "rise", "robe", "rope", "sat", "seat", "set", "sheep", "ship", "simple", "sit", "sleep", "slip", "van"], "sentences": ["Pay attention.", "The pig has a big hot mug.", "Put the paper back.", "Please bring the purple bag.", "Big Sis and Liz sit.", "Rex set a wet net on the bed.", "Dad had a pan.", "Mack has a pet hen."], "paragraph": "Please call Stella. Ask her to bring these things with her from the store: six spoons of fresh snow peas, five thick slabs of blue cheese, and maybe a snack for her brother Bob."};
+const WORD_VOICES=["af_heart","af_bella","af_nicole","am_michael","am_fenrir","am_puck"];
+const SENT_VOICES=["af_heart","am_michael","af_bella"];
+const PARA_VOICES=["af_heart","am_michael"];
+const st=document.getElementById('st'),bar=document.querySelector('#bar span'),log=document.getElementById('log');
+const L=m=>{log.textContent+=m+"\n";log.scrollTop=1e9;console.log('[gen] '+m)};
+window.GEN={state:'idle',done:0,total:0};
+const slug=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
+document.getElementById('go').onclick=async()=>{
+ try{
+  window.GEN.state='loading';st.textContent='Loading libraries…';
+  const {KokoroTTS}=await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm');
+  const {zipSync}=await import('https://cdn.jsdelivr.net/npm/fflate@0.8.2/+esm');
+  const gpu=!!navigator.gpu&&!!(await navigator.gpu.requestAdapter().catch(()=>null));
+  st.textContent='Downloading the voice model ('+(gpu?'WebGPU':'WASM')+')… this can take a few minutes the first time.';
+  const tts=await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX',gpu?{dtype:'fp32',device:'webgpu'}:{dtype:'q8',device:'wasm'});
+  L('model ready on '+(gpu?'webgpu':'wasm'));
+  const jobs=[];
+  ITEMS.words.forEach(w=>WORD_VOICES.forEach(v=>jobs.push({kind:'w',text:w,say:w+'.',v,file:'w/'+slug(w)+'__'+v+'.wav'})));
+  ITEMS.sentences.forEach(s=>SENT_VOICES.forEach(v=>jobs.push({kind:'s',text:s,say:s,v,file:'s/'+slug(s)+'__'+v+'.wav'})));
+  PARA_VOICES.forEach(v=>jobs.push({kind:'p',text:ITEMS.paragraph,say:ITEMS.paragraph,v,file:'p/paragraph__'+v+'.wav'}));
+  window.GEN.total=jobs.length;window.GEN.state='generating';
+  const files={},manifest=[];const t0=Date.now();
+  for(let i=0;i<jobs.length;i++){
+   const j=jobs[i];
+   const audio=await tts.generate(j.say,{voice:j.v});
+   files[j.file]=new Uint8Array(audio.toWav());
+   manifest.push({kind:j.kind,text:j.text,voice:j.v,file:j.file});
+   window.GEN.done=i+1;bar.style.width=(100*(i+1)/jobs.length)+'%';
+   const eta=Math.round((Date.now()-t0)/(i+1)*(jobs.length-i-1)/1000);
+   st.textContent=`Recording ${i+1} / ${jobs.length} · about ${Math.ceil(eta/60)} min left`;
+  }
+  files['manifest.json']=new TextEncoder().encode(JSON.stringify(manifest));
+  const zip=zipSync(files,{level:0});
+  const url=URL.createObjectURL(new Blob([zip],{type:'application/zip'}));
+  const a=document.createElement('a');a.href=url;a.download='pronounce-voices.zip';a.textContent='Download pronounce-voices.zip ('+(zip.length/1e6).toFixed(1)+' MB)';
+  a.style.cssText='display:inline-block;margin-top:12px;font-size:18px';document.body.append(a);
+  window.GEN.state='ready';window.GEN.size=zip.length;st.textContent='Done. Click the link to save the ZIP.';L('zip ready '+zip.length+' bytes');
+ }catch(e){window.GEN.state='error';window.GEN.error=String(e&&e.stack||e);st.textContent='Error: '+e;L(String(e&&e.stack||e))}
+};
+</script></body></html>
