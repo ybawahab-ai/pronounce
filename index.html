@@ -75,6 +75,10 @@ ul.rule li{margin:4px 0}
 const ED=(w,a)=>({play:w,opts:['/t/','/d/','/ɪd/'],ai:['/t/','/d/','/ɪd/'].indexOf(a),hint:w,show:w+' → '+a});
 const SS=(t,s)=>{const w=t.replace(/[.?!]$/,'').split(' ');return {play:t,opts:w,ai:s,hint:'',stress:true,word:true,show:w.map((x,j)=>j===s?x.toUpperCase():x).join(' ')}};
 const TT=(w,k)=>{const L=['flap (soft D)','held / stopped','clear T','dropped after N'];return {play:w,opts:L,ai:k,hint:w,show:w+' → '+L[k],q:'Which kind of T did you hear?'}};
+const SX=(w,k)=>{const L=['/s/','/z/','/ɪz/'];return {play:w,opts:L,ai:k,hint:w,show:w+' → '+L[k],q:'Which ending sound did you hear?'}};
+const SY=(w,n,how)=>({play:w,opts:['1','2','3','4'],ai:n-1,hint:w,show:w+' = '+n+(n>1?' syllables':' syllable')+' ('+how+')',q:'How many syllables did you hear?'});
+const RD=(t,opts,a,full)=>({play:t,opts,ai:a,hint:t,show:full,q:'What does the short form stand for?'});
+const FO=(ctx,ans,k)=>{const w=ans.replace(/[.?!]$/,'').split(' ');return {noaudio:true,ctx,opts:w,ai:k,hint:'',show:w.map((x,j)=>j===k?x.toUpperCase():x).join(' '),q:'Read the exchange. Which word in the reply should be strong?'}};
 const ST=(t,syl,s)=>({play:t,opts:syl,ai:s,hint:t,stress:true,show:syl.map((x,j)=>j===s?x.toUpperCase():x).join('·')});
 const UNITS=[
  {id:'test',title:'Placement test',sub:'3 minutes · find your targets',kind:'test'},
@@ -190,6 +194,62 @@ const UNITS=[
   say:['think','three','this','then','breathe','sing','thing','singer','finger','feel','milk','people'],
   use:['I think these three things are worth it.','They thanked their mother.','The singer kept singing all evening.','Fill the bottle with milk.'],
   videos:[['P6 · TH, SH, CH, PH','AH5S0i3PJ00'],['P12 · NG, WAR','HYy3zN4JN3Q'],['P2 · TH drill words','DTZAQ9B1yIU']]},
+ {id:'u15',title:'Thought groups and pauses',sub:'chunk your speech, pause in the right place',
+  rule:['Speak in <b>thought groups</b>: short chunks of words that belong together, with a tiny pause between them.','Pause at commas, before <i>and, but, because, which</i>, and between a long subject and its verb: <i>The patient in room four // needs a CT.</i>','A pause in the wrong place can change the meaning: <i>Let\'s eat, Grandma</i> vs <i>Let\'s eat Grandma</i>.','Each thought group has one main stressed word, usually the last important word.'],
+  ar:'لا تقرأ الجملة كتلة واحدة ولا تقف بعد كل كلمة. قسّمها إلى مجموعات قصيرة بالمعنى، مثل الوقف في القراءة: قف عند تمام المعنى، لا في وسطه.',
+  check:'Pauses between chunks, not inside them?',
+  hear:[['Let\'s eat, Grandma.','Let\'s eat Grandma.'],['The patient said, the doctor is busy.','The patient, said the doctor, is busy.'],['I like cooking, my family, and my dog.','I like cooking my family and my dog.'],['Two plus three, times five.','Two, plus three times five.'],['Woman, without her man, is lost.','Woman: without her, man is lost.'],['John, said the nurse, is late.','John said, the nurse is late.']],
+  say:[{t:'When I got home, I called my sister.',show:'When I got HOME // I called my SISter.'},{t:'The patient in room four needs a CT scan.',show:'The patient in room FOUR // needs a C-T scan.'},{t:'If you have time, please call me back.',show:'If you have TIME // please call me BACK.'},{t:'We ordered labs, a chest X-ray, and an EKG.',show:'We ordered LABS // a chest X-RAY // and an E-K-G.'},{t:'The study, which was small, showed no effect.',show:'The STUDy // which was SMALL // showed no efFECT.'}],
+  use:['When I got home, I called my sister.','The patient in room four needs a CT scan.','The study, which was small, showed no effect.','If you have time, please call me back.'],
+  videos:[],src:'Based on Gilbert, Clear Speech (thought groups, the prosody pyramid) and Iowa State\'s Teaching Pronunciation guide.'},
+ {id:'u16',title:'Focus and contrast',sub:'stress the new or corrected word',
+  rule:['In each answer, the <b>new information</b> gets the strongest stress: <i>What would you like? — I\'d like some COFfee.</i>','When you correct someone, stress the word that <b>changes</b>: <i>Is it Tuesday? — No, it\'s THURSday.</i>','Old information gets softer: <i>I didn\'t say the RED one, I said the BLUE one.</i>','Wrong focus confuses listeners; research shows correct main stress makes speech easier to understand and better rated.'],
+  ar:'في العربية نغيّر ترتيب الكلمات للتأكيد. في الإنجليزية الترتيب ثابت، والتأكيد بالصوت: ارفع وأطِل الكلمة الجديدة أو المصحَّحة فقط.',
+  check:'Strongest stress on the new or corrected word? (The model voice may not stress it: follow the CAPS.)',
+  hear:[FO('“Did you say Tuesday?”','No, I said Thursday.',3),FO('“Is the meeting at two?”','No, it\'s at three.',3),FO('“Do you need the blue pen?”','No, I need the red pen.',4),FO('“Did Sara call?”','No, Maria called.',1),FO('“Is the pain in your left knee?”','No, in my right knee.',3),FO('“Should I take one pill a day?”','No, take two a day.',2),FO('“Did you lose your keys?”','No, I found my keys.',2),FO('“What would you like?”','I\'d like some coffee.',3),FO('“Is he a nurse?”','No, he\'s a doctor.',3),FO('“Is your appointment on Monday?”','No, it\'s on Friday.',3)],
+  say:[{t:'No, I said Thursday.',show:'No, I said THURSday.'},{t:'No, it\'s at three.',show:'No, it\'s at THREE.'},{t:'No, I need the red pen.',show:'No, I need the RED pen.'},{t:'No, in my right knee.',show:'No, in my RIGHT knee.'},{t:'No, take two a day.',show:'No, take TWO a day.'},{t:'I didn\'t say the red one, I said the blue one.',show:'I didn\'t say the RED one, I said the BLUE one.'}],
+  use:['What would you like? I\'d like some coffee.','Is it Tuesday? No, it\'s Thursday.','I didn\'t say the red one, I said the blue one.','Not the left knee, the right knee.'],
+  videos:[],src:'Based on Hahn (2004, TESOL Quarterly) on primary stress and intelligibility, and Levis & Muller Levis (2018, CATESOL Journal) on teaching contrastive stress.'},
+ {id:'u17',title:'-s endings',sub:'cats /s/ · dogs /z/ · watches /ɪz/',
+  rule:['<b>/s/</b> after voiceless sounds: <i>cats, books, laughs, months</i>.','<b>/z/</b> after voiced sounds and vowels: <i>dogs, plays, cars, eyes</i>. This is the most common one, and the one Arabic speakers turn into S.','<b>/ɪz/</b> (an extra syllable) only after s, z, sh, ch, j sounds: <i>buses, watches, pages, boxes</i>.','The same rule covers plurals, he/she verbs (<i>he plays</i>) and possessives (<i>Bob\'s</i>).'],
+  ar:'معظم نهايات <bdi>-s</bdi> تُنطق زاياً مهتزة: <bdi dir="ltr">dogs, plays, is, was</bdi>. ولا تضف مقطعاً زائداً إلا بعد صوت صفيري: <bdi dir="ltr">watches, buses</bdi>.',
+  check:'Right ending: s, buzzing z, or an extra syllable?',
+  hear:[SX('cats',0),SX('books',0),SX('laughs',0),SX('maps',0),SX('months',0),SX('dogs',1),SX('plays',1),SX('cars',1),SX('eyes',1),SX('bags',1),SX('buses',2),SX('watches',2),SX('pages',2),SX('boxes',2),['price','prices'],['bag','bags']],
+  say:['cats','dogs','watches','plays','months','clothes','asks','lists','tests','costs'],
+  use:['She likes cats, dogs, and horses.','He asks a lot of questions.','The tests cost a lot.','Bob\'s kids play with their friends.'],
+  videos:[],src:'Based on the -s ending rules taught in Clear Speech and Iowa State\'s Teaching Pronunciation guide.'},
+ {id:'u18',title:'Numbers and abbreviations',sub:'thirTEEN vs THIRty · M-R-I',
+  rule:['<b>-teen</b> numbers stress the end and keep a clear T: thir<b>TEEN</b>, fif<b>TEEN</b>.','<b>-ty</b> numbers stress the start, and the T becomes a soft D: <b>THIR</b>ty ("thirdy"), <b>FIF</b>ty.','In a count (<i>thirteen, fourteen, fifteen</i>) or before a noun (<i>THIRteen PEOple</i>) the stress can shift; say it clearly when it matters, like doses and ages.','Abbreviations stress the <b>last letter</b>: M-R-<b>I</b>, I-C-<b>U</b>, E-K-<b>G</b>, U-S-<b>A</b>. In <i>CT scan</i> the stress is on T.'],
+  ar:'الفرق بين <bdi dir="ltr">thirteen</bdi> و<bdi dir="ltr">thirty</bdi> مهم جداً في الجرعات والأعمار. شدّد نهاية <bdi dir="ltr">-teen</bdi> بتاء واضحة، وبداية <bdi dir="ltr">-ty</bdi> بدال خفيفة.',
+  check:'Stress on -TEEN vs the first syllable? Last letter strong in abbreviations?',
+  hear:[['thirteen','thirty'],['fourteen','forty'],['fifteen','fifty'],['sixteen','sixty'],['seventeen','seventy'],['eighteen','eighty'],['nineteen','ninety'],ST('MRI',['M','R','I'],2),ST('ICU',['I','C','U'],2),ST('EKG',['E','K','G'],2),ST('USA',['U','S','A'],2),ST('CT scan',['C','T','scan'],1)],
+  say:[{t:'thirteen',show:'thir·TEEN'},{t:'thirty',show:'THIR·ty ("thirdy")'},{t:'fifteen',show:'fif·TEEN'},{t:'fifty',show:'FIF·ty'},{t:'MRI',show:'M-R-I (stress I)'},{t:'ICU',show:'I-C-U (stress U)'},{t:'EKG',show:'E-K-G (stress G)'},{t:'fifteen milligrams',show:'fif·TEEN MIL·li·grams'}],
+  use:['The patient is thirteen, not thirty.','Take fifteen milligrams twice a day.','She\'s in the ICU after the MRI.','I\'ll be there at four forty.'],
+  videos:[],src:'Based on Baruch College\'s Tools for Clear Speech (stress in numbers, abbreviations) and Clear Speech.'},
+ {id:'u19',title:'Silent letters and syllables',sub:'Wednesday · comfortable · island',
+  rule:['Don\'t read every letter. Many common words have <b>silent letters</b>: is<b>l</b>and → EYE-lənd, sa<b>l</b>mon, recei<b>p</b>t, de<b>b</b>t, dou<b>b</b>t, lis<b>t</b>en, <b>h</b>onest, <b>h</b>our, <b>k</b>nee, ha<b>l</b>f, wa<b>l</b>k, ca<b>l</b>m, mus<b>c</b>le, forei<b>g</b>n.','Some words lose a whole syllable: <i>Wednesday</i> = WENZ-day (2), <i>comfortable</i> = KUMF-ter-bəl (3), <i>vegetable</i> = VEJ-tə-bəl (3), <i>chocolate</i> = CHOK-lət (2), <i>business</i> = BIZ-nəs (2).','When unsure, listen first, then copy the rhythm, not the spelling.'],
+  ar:'العربية تُنطق كما تُكتب تقريباً، لكن الإنجليزية لا. لا تقرأ الحروف حرفاً حرفاً: <bdi dir="ltr">Wednesday</bdi> مقطعان فقط، و<bdi dir="ltr">island</bdi> بلا سين.',
+  check:'Silent letter silent? Right number of syllables?',
+  hear:[SY('Wednesday',2,'WENZ-day'),SY('comfortable',3,'KUMF-ter-bəl'),SY('vegetable',3,'VEJ-tə-bəl'),SY('chocolate',2,'CHOK-lət'),SY('business',2,'BIZ-nəs'),SY('island',2,'EYE-lənd'),SY('salmon',2,'SAM-ən'),SY('receipt',2,'rə-SEET'),SY('debt',1,'DET'),SY('listen',2,'LIS-ən'),SY('honest',2,'ON-əst'),SY('muscle',2,'MUS-əl'),SY('foreign',2,'FOR-ən'),SY('asked',1,'ASKT')],
+  say:[{t:'Wednesday',show:'WENZ-day'},{t:'comfortable',show:'KUMF-ter-bəl'},{t:'vegetable',show:'VEJ-tə-bəl'},{t:'island',show:'EYE-lənd'},{t:'salmon',show:'SAM-ən'},{t:'receipt',show:'rə-SEET'},{t:'debt',show:'DET'},{t:'muscle',show:'MUS-əl'},{t:'foreign',show:'FOR-ən'},{t:'honest',show:'ON-əst'}],
+  use:['I\'ll see you on Wednesday.','The chair is very comfortable.','Keep the receipt for the salmon.','To be honest, I didn\'t listen.'],
+  videos:[['P13 · hard words US vs UK','T5CWmfET7vY'],['P14 · silent letters','R_lxkkzyUqw']]},
+ {id:'u20',title:'Casual reductions',sub:'gonna · wanna · gotta · lemme',
+  rule:['In relaxed American speech, common pairs melt together: <i>going to</i> → gonna, <i>want to</i> → wanna, <i>got to</i> → gotta, <i>have to</i> → hafta, <i>let me</i> → lemme, <i>give me</i> → gimme, <i>kind of</i> → kinda, <i>out of</i> → outta.','You need to <b>understand</b> all of them; they are everywhere in TV, podcasts and hallway talk.','<b>Say</b> them in casual speech; in formal talks and notes use the full form.','<i>gonna</i> only replaces <i>going to</i> + verb: <i>I\'m gonna call</i>, but never "I\'m gonna the hospital".'],
+  ar:'هذه مثل العامية مقابل الفصحى: الأمريكي يقول <bdi dir="ltr">gonna</bdi> في الكلام العادي ويكتب <bdi dir="ltr">going to</bdi>. افهمها كلها، واستعملها في الحديث غير الرسمي فقط.',
+  check:'Relaxed and quick, not word by word?',
+  hear:[RD('I\'m gonna call you.',['going to','want to','got to'],0,'gonna = going to'),RD('I wanna go home.',['going to','want to','have to'],1,'wanna = want to'),RD('I gotta go.',['got to','going to','want to'],0,'gotta = got to'),RD('You hafta try it.',['have to','half to','had to'],0,'hafta = have to'),RD('Lemme see.',['let me','leave me','lend me'],0,'lemme = let me'),RD('Gimme a minute.',['give me','get me','gave me'],0,'gimme = give me'),RD('It\'s kinda cold.',['kind of','kind a','can be'],0,'kinda = kind of'),RD('Get outta here.',['out of','out to','out the'],0,'outta = out of')],
+  say:[{t:'I\'m gonna call you.',show:'I\'m gonna CALL you.'},{t:'I wanna go home.',show:'I wanna go HOME.'},{t:'I gotta go.',show:'I gotta GO.'},{t:'Lemme see.',show:'lemme SEE.'},{t:'Gimme a minute.',show:'gimme a MINute.'},{t:'It\'s kinda cold.',show:'it\'s kinda COLD.'}],
+  use:['I\'m gonna grab a coffee. Do you wanna come?','I gotta go, lemme know later.','It\'s kinda late, I hafta leave.','Gimme a minute.'],
+  videos:[['A16 · linking','sxffT-tYxsA'],['A20 · Tim And Danny Saw a Zombie','7QEhbnc2lPs']]},
+ {id:'u21',title:'Medical words',sub:'for clinical work: stress, silent letters, endings',mode:'stress',
+  rule:['Suffixes set the stress: <b>-ology / -ologist</b> (cardi<b>OL</b>ogy), <b>-osis</b> (diag<b>NO</b>sis), <b>-itis</b> (arthr<b>I</b>tis), <b>-emia</b> (a<b>NE</b>mia), <b>-ectomy</b>, <b>-oscopy</b> (colon<b>OS</b>copy).','Silent first letters: <b>p</b>neumonia, <b>p</b>soriasis, <b>p</b>sychiatry.','Keep endings short: <i>insulin, aspirin</i> end in a short "in", not "een"; <i>-algia</i> is "-AL-jə" (myalgia).','The letter y/i is often a short "ih", not "eye": <i>cervical</i> = SER-vi-kəl, <i>analysis</i> = ə-NAL-ə-sis. <i>febrile</i> = FEB-rəl.'],
+  ar:'دراسة على مهنيين صحيين عرب (الجارف، 2025) وجدت أخطاء متكررة: إطالة <bdi dir="ltr">insulin</bdi> إلى "إنسولين"، ونطق <bdi dir="ltr">cervical</bdi> بـ "آي"، و<bdi dir="ltr">-algia</bdi> كـ "-ألجيا". قلها كما يقولها الأمريكي، لا كما نُطقت في الجامعة.',
+  check:'Stress on the right syllable? Short endings? Silent P silent?',
+  hear:[ST('pneumonia',['pneu','mo','nia'],1),ST('diagnosis',['di','ag','no','sis'],2),ST('prognosis',['prog','no','sis'],1),ST('hypertension',['hy','per','ten','sion'],2),ST('tachycardia',['tach','y','car','di','a'],2),ST('anemia',['a','ne','mi','a'],1),ST('colonoscopy',['co','lon','os','co','py'],2),ST('analysis',['a','nal','y','sis'],1),ST('cardiologist',['car','di','ol','o','gist'],2),ST('catheter',['cath','e','ter'],0),ST('procedure',['pro','ce','dure'],1),ST('insulin',['in','su','lin'],0),ST('arthritis',['ar','thri','tis'],1),ST('chronic',['chron','ic'],0)],
+  say:[{t:'insulin',show:'IN-sə-lin (short "in")'},{t:'aspirin',show:'AS-prin'},{t:'analysis',show:'ə-NAL-ə-sis'},{t:'cervical',show:'SER-vi-kəl'},{t:'febrile',show:'FEB-rəl'},{t:'myalgia',show:'my-AL-jə'},{t:'diet',show:'DY-ət (2 syllables)'},{t:'serum',show:'SEER-əm'},{t:'pneumonia',show:'noo-MOH-nyə'},{t:'psoriasis',show:'sə-RY-ə-sis'},{t:'colleague',show:'KOL-eeg'},{t:'diagnosis',show:'dy-əg-NOH-sis'}],
+  use:['The patient has pneumonia and a fever.','Start insulin and check the serum potassium.','Order a colonoscopy and an EKG.','The cardiologist reviewed the analysis.'],
+  videos:[],src:'Based on Al-Jarf (2025), "Vowel Pronunciation Errors in English Biomedical Terminology by Arab Healthcare Professionals", Journal of Medical and Health Studies 6(2).'},
 ];
 const TEST_PAIRS=[['pin','bin'],['pack','back'],['bit','bet'],['ship','sheep'],['bad','bed'],['late','let'],['coat','cot'],['fan','van'],['rice','rise'],['pull','bull'],['live','leave'],['gate','get']];
 const TEST_MAP={pin:'u1',pack:'u1',pull:'u1',bit:'u2',ship:'u2',bad:'u2',live:'u2',late:'u3',gate:'u3',coat:'u3',fan:'u5',rice:'u5'};
@@ -313,7 +373,7 @@ function home(){
    r.append(b);vl.append(r)})});
  const list=$('list');
  UNITS.forEach(u=>{const b=document.createElement('button');b.className='unit';const n=(S.units[u.id]||{}).sessions||0;const done=u.id==='test'?(S.test?'done':'start here'):n+(n===1?' session':' sessions');b.innerHTML=`<span><b>${esc(u.title)}</b><span class="mute">${esc(u.sub)}</span></span><span class="pill">${done}</span>`;b.onclick=()=>u.kind==='test'?testStart():ruleCard(u);list.append(b)});
- const soon=document.createElement('p');soon.className='mute small';soon.textContent='All units are in. Repeat your weakest ones: about 5 weeks of steady practice is when gains usually show.';list.append(soon);
+ const soon=document.createElement('p');soon.className='mute small';soon.textContent='Repeat your weakest units: about 5 weeks of steady practice is when gains usually show.';list.append(soon);
 }
 
 /* ---------- Hear: listen & choose ---------- */
@@ -327,17 +387,17 @@ function lcRound(items,{title,stepN,onEnd,count}){
   const q=pair?(opts.some(x=>x.includes(' '))?'Which one did you hear? Voices change on purpose.':'Which word did you hear? Voices change on purpose.'):it.q?it.q:it.word?'Which word was the strong one?':it.stress?'Which syllable was the strong one?':'Which ending sound did you hear?';
   const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">${i+1} / ${trials.length}</span></div>${steps(stepN)}
   <h2>${esc(title)}</h2><p class="mute">${q}</p>
-  <div class="card">${pair||!it.hint?'':`<div class="big" style="font-size:30px">${esc(it.hint)}</div>`}<div class="row"><button class="pri" id="again">▶ Play again</button></div><div class="opts" id="o"></div><div class="fb" id="fb"></div></div><div id="nx"></div>`);
+  <div class="card">${!pair&&it.ctx?`<p style="font-size:20px;font-weight:600;margin:0 0 4px">${esc(it.ctx)}</p><p class="mute" style="margin:0">Reply:</p>`:''}${pair||!it.hint?'':`<div class="big" style="font-size:30px">${esc(it.hint)}</div>`}${!pair&&it.noaudio?'':'<div class="row"><button class="pri" id="again">▶ Play again</button></div>'}<div class="opts" id="o"></div><div class="fb" id="fb"></div></div><div id="nx"></div>`);
   quit();
   let answered=false,src=null;
   const o=$('o');
   if(!pair)o.style.gridTemplateColumns=`repeat(${it.stress?opts.length:Math.min(opts.length,opts.some(x=>x.length>6)?2:3)},minmax(0,1fr))`;
-  if(opts.some(x=>x.length>10))o.classList.add('wd');
+  if(opts.some(x=>x.length>10)||opts.length>4)o.classList.add('wd');
   if(!pair&&it.word)o.classList.add('wd');
   const ai=pair?opts.indexOf(target):it.ai;
-  opts.forEach((w,k)=>{const b=document.createElement('button');b.textContent=w;b.onclick=async()=>{if(answered||!live(my))return;answered=true;const right=k===ai;if(right)ok++;log.push({set:pair?it:[it.play],target:pair?target:it.play,right});b.classList.add(right?'right':'wrong');o.children[ai].classList.add('right');const fb=$('fb');fb.className='fb '+(right?'ok':'no');
+  opts.forEach((w,k)=>{const b=document.createElement('button');b.textContent=w;b.onclick=async()=>{if(answered||!live(my))return;answered=true;const right=k===ai;if(right)ok++;log.push({set:pair?it:[it.play||it.show],target:pair?target:(it.play||it.show),right});b.classList.add(right?'right':'wrong');o.children[ai].classList.add('right');const fb=$('fb');fb.className='fb '+(right?'ok':'no');
    const nx=()=>{if(!live(my))return;const n=document.createElement('button');n.className='acc';n.style.width='100%';n.textContent='Next';n.onclick=()=>{i++;next()};$('nx').append(n)};
-   if(!pair){fb.textContent=(right?'Right: ':'It was: ')+it.show;nx();await playWord(target,src);return}
+   if(!pair){fb.textContent=(right?'Right: ':'It was: ')+it.show;nx();if(!it.noaudio)await playWord(target,src);return}
    fb.textContent=right?'Right. Compare them, same voice:':'It was “'+target+'”. Compare them, same voice:';
    const cmp=src&&src.h?null:src;
    const rp=document.createElement('div');rp.className='row';rp.style.marginTop='10px';
@@ -345,6 +405,7 @@ function lcRound(items,{title,stepN,onEnd,count}){
    fb.after(rp);nx();
    for(const x of opts){if(!live(my))return;await playWord(x,cmp||undefined);await wait(250)}
   };o.append(b)});
+  if(!pair&&it.noaudio)return;
   src=await playWord(target,null,{human:false});
   if(live(my))$('again').onclick=()=>{playWord(target,src)};
  };
@@ -358,7 +419,7 @@ function ruleCard(u){
  h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">Session ${st.sessions+1}</span></div>${steps(0)}
  <h2>${esc(u.title)}</h2>
  <div class="card"><ul class="rule">${u.rule.map(r=>`<li>${r}</li>`).join('')}</ul><div class="ar">${u.ar}</div></div>
- <div class="card small"><b>Watch (optional):</b> ${u.videos.map(vlink).join(' · ')}</div>
+ ${u.videos.length?`<div class="card small"><b>Watch (optional):</b> ${u.videos.map(vlink).join(' · ')}</div>`:''}${u.src?`<p class="mute small">${esc(u.src)}</p>`:''}
  <button class="pri" id="go" style="width:100%">Start · Hear</button>`);
  quit();
  $('go').onclick=()=>lcRound(u.hear||u.pairs,{title:'Hear: '+u.title,stepN:1,count:14,onEnd:r=>sayRound(u,{lc:r})});
@@ -369,10 +430,11 @@ function sayRound(u,res){
  const next=()=>{
   if(i>=items.length)return useRound(u,Object.assign(res,{sr,self}));
   const it=items[i];const w=typeof it==='string'?it:it.t;const show=typeof it==='string'?it:it.show;
+  const norm=x=>x.toLowerCase().replace(/[^a-z]/g,'');const same=norm(show)===norm(w);
   const partner=typeof it==='string'?((u.pairs||[]).find(p=>p.includes(w))||[]).filter(x=>x!==w):[];
   const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">${i+1} / ${items.length}</span></div>${steps(2)}
   <h2>Say it</h2><p class="mute">Listen, record yourself, then compare. Check: ${esc(u.check)}</p>
-  <div class="card"><div class="big" style="${show.length>12?'font-size:32px':''}">${esc(show)}</div>${partner.length?`<p class="mute" style="text-align:center;margin:0">not “${esc(partner.join('” / “'))}”</p>`:''}
+  <div class="card">${same?`<div class="big" style="${show.length>12?'font-size:32px':''}">${esc(show)}</div>`:`<div class="big" style="${w.length>12?'font-size:30px':''}">${esc(w)}</div><p style="text-align:center;font-size:20px;font-weight:600;margin:0;color:var(--mute)">${esc(show)}</p>`}${partner.length?`<p class="mute" style="text-align:center;margin:0">not “${esc(partner.join('” / “'))}”</p>`:''}
   <div class="row" style="margin-top:12px"><button class="pri" id="model">▶ Model</button><button id="mine" disabled>▶ Me</button><button id="ab" disabled>▶ Both</button></div>
   <div id="mic" style="margin-top:10px"></div><div id="chk" style="margin-top:10px"></div><div class="fb" id="fb"></div></div>
   <div id="rate" class="row"></div>`);
