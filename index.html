@@ -40,6 +40,7 @@ button:disabled{opacity:.45}
 .big{font-size:44px;font-weight:800;text-align:center;letter-spacing:.5px;margin:10px 0}
 .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:12px}
 .opts button{white-space:normal;font-size:24px;min-height:72px;background:var(--card);border:2px solid var(--line)}
+.opts.wd button{font-size:18px;padding:8px 4px;overflow-wrap:anywhere}
 .opts button.right{border-color:var(--ok);color:var(--ok)}
 .opts button.wrong{border-color:var(--bad);color:var(--bad)}
 .fb{min-height:28px;text-align:center;font-weight:600;margin-top:10px}
@@ -72,6 +73,7 @@ ul.rule li{margin:4px 0}
 /* ---------- content ---------- */
 /* Hear items: an array = minimal set (one word plays, pick it); an object = {play, opts, ans} (pick a label for what you heard) */
 const ED=(w,a)=>({play:w,opts:['/t/','/d/','/ɪd/'],ai:['/t/','/d/','/ɪd/'].indexOf(a),hint:w,show:w+' → '+a});
+const SS=(t,s)=>{const w=t.replace(/[.?!]$/,'').split(' ');return {play:t,opts:w,ai:s,hint:'',stress:true,word:true,show:w.map((x,j)=>j===s?x.toUpperCase():x).join(' ')}};
 const ST=(t,syl,s)=>({play:t,opts:syl,ai:s,hint:t,stress:true,show:syl.map((x,j)=>j===s?x.toUpperCase():x).join('·')});
 const UNITS=[
  {id:'test',title:'Placement test',sub:'3 minutes · find your targets',kind:'test'},
@@ -123,6 +125,30 @@ const UNITS=[
   say:['asked','helped','watched','played','lived','wanted','months','texts','street','script','world','strength'],
   use:['She helped and asked twice.','The script was split into six texts.','I walked down the street and waited.','He played and lived in this world.'],
   videos:[['P11 · -ed endings, "world"','zbKiMyIYQP8'],['P10 · helped = one syllable','Gc17j2Jj46Y'],['P13 · word vs world','T5CWmfET7vY']]},
+ {id:'u7',title:'American R',sub:'her · bird · car · water',
+  rule:['The tongue tip touches <b>nothing</b>. Bunch the tongue back (or curl the tip up), and round the lips a little, more at the start of a word.','No tap, no trill: one smooth sound you can hold, like the end of <i>her</i>.','<b>/ɝ/</b> in <i>bird, word, work</i> is one r-colored vowel, not a vowel plus R.','American English always says R after a vowel: <i>car, more, here, water</i>.'],
+  ar:'الراء العربية ضربة أو ترديد باللسان على اللثة. في الأمريكية لا يلمس طرف اللسان شيئاً: ابدأ من نهاية <bdi dir="ltr">her</bdi> وامسك الصوت دون أي ضربة، مع ضمّ خفيف للشفتين.',
+  check:'Tongue tip free? No tap or trill?',
+  pairs:[['hut','hurt'],['bud','bird'],['shot','short'],['cod','cord'],['pot','port'],['fist','first'],['ten','turn'],['head','heard'],['bead','beard'],['light','right'],['lead','read'],['glass','grass']],
+  say:['her','bird','word','work','first','world','car','more','here','water','doctor','right'],
+  use:['First thing on Thursday.','Her bird learned a new word.','Tell your father that it is raining outside.','Your doctor\'s office is right here.'],
+  videos:[['P8 · ER, AR, OR','JuMgujNb4sI'],['P9 · the American R','bnu4lt5g5RU'],['P10 · R follow-up','Gc17j2Jj46Y'],['P12 · WAR','HYy3zN4JN3Q'],['A2 · US vs UK R','bI_NJIBq5uI']]},
+ {id:'u8',title:'Back vowels',sub:'cup · cop · full · fool',
+  rule:['<b>/ɑ/</b> hot, Bob, father: drop the jaw, tongue low and flat.','<b>/ʌ/</b> cup, but: relaxed, mouth only slightly open, short.','<b>/u/</b> boot, pool: tense, lips rounded.','<b>/ʊ/</b> book, full: looser and shorter, lips half-rounded. Most <i>-ook</i> words use it.','Many Americans say <i>cot</i> and <i>caught</i> the same; either is fine.'],
+  ar:'<bdi>/u/</bdi> قريبة من الواو الممدودة. أما <bdi>/ʊ/</bdi> فليست واواً قصيرة فقط: هي أرخى وفي وسط الفم. واستعمل المرآة: فم مفتوح قليلاً لـ <bdi dir="ltr">cup</bdi>، ومفتوح جداً لـ <bdi dir="ltr">cop</bdi>.',
+  check:'Jaw open for ɑ? Lips relaxed for ʊ?',
+  pairs:[['cup','cop'],['hut','hot'],['luck','lock'],['duck','dock'],['nut','not'],['full','fool'],['pull','pool'],['look','Luke'],['hood','who\'d'],['hat','hot'],['cap','cop'],['black','block'],['map','mop']],
+  say:['cup','cop','luck','lock','full','fool','look','pool','hot','black'],
+  use:['Bob lost his job.','Scott taught a lot.','Look, the strong storm took the book.','The fool stood on one foot.'],
+  videos:[['P3 · short u vs short o','ac0rDm-G2wM'],['P7 · OO short and long','fDD0qKMw1iQ'],['A5 · 11 key vowels','zk1XuJHS5LY'],['A6 · the open American ɑ','aSkySWOswFg']]},
+ {id:'u9',title:'Sentence rhythm',sub:'strong words, weak words',mode:'stress',
+  rule:['Stress the <b>content words</b> (nouns, main verbs, adjectives, negatives, question words). Shrink the small words.','Weak forms: <i>to</i> = tə, <i>for</i> = fər, <i>and</i> = ən, <i>of</i> = əv, <i>can</i> = kən, <i>them</i> = əm.','When nouns become pronouns, the stress moves to the verb: <b>BOB</b> sees <b>BET</b>ty → he <b>SEES</b> her.','Don\'t say each word separately like train cars: let the small words lean on the big ones.'],
+  ar:'في العربية الفصحى نلفظ كل كلمة كاملة بنهايتها. في الإنجليزية الكلمات الصغيرة تذوب: <bdi dir="ltr">a cup of coffee</bdi> = "أ كَپ أَ كوفي". اضغط على الكلمات المهمة فقط.',
+  check:'Big words strong, small words quick?',
+  hear:[SS('They eat them.',1),SS('He sees her.',1),SS('She knows him.',1),SS('They call them.',1),SS('We fixed them.',1),SS('They like it.',1),SS('He hears us.',1),SS('She sells them.',1),SS('Dogs eat bones.',0),SS('Bob sees Betty.',0)],
+  say:[{t:'They eat them.',show:'They EAT them.'},{t:'He sees her.',show:'He SEES her.'},{t:'Bob sees Betty.',show:'BOB sees BETty.'},{t:'I need to call my brother.',show:'I NEED to CALL my BROTHer.'},{t:'What do you want for dinner?',show:'WHAT do you WANT for DINner?'},{t:'I\'d like a cup of coffee.',show:'I\'d LIKE a CUP of COFfee.'},{t:'Salt and pepper.',show:'SALT and PEPper.'},{t:'Bill and I fixed the bikes.',show:'BILL and I FIXED the BIKES.'}],
+  use:['Dogs eat bones. They eat them.','I need to call my brother.','What do you want for dinner?','I\'d like a cup of coffee.'],
+  videos:[['A7 · stair-step intonation','c82A-fDb4bE'],['A8 · rhythm tables','fZk8kt-sriE'],['A9 · nouns vs pronouns','WS3i_VVkMiU']]},
 ];
 const TEST_PAIRS=[['pin','bin'],['pack','back'],['bit','bet'],['ship','sheep'],['bad','bed'],['late','let'],['coat','cot'],['fan','van'],['rice','rise'],['pull','bull'],['live','leave'],['gate','get']];
 const TEST_MAP={pin:'u1',pack:'u1',pull:'u1',bit:'u2',ship:'u2',bad:'u2',live:'u2',late:'u3',gate:'u3',coat:'u3',fan:'u5',rice:'u5'};
@@ -246,7 +272,7 @@ function home(){
    r.append(b);vl.append(r)})});
  const list=$('list');
  UNITS.forEach(u=>{const b=document.createElement('button');b.className='unit';const n=(S.units[u.id]||{}).sessions||0;const done=u.id==='test'?(S.test?'done':'start here'):n+(n===1?' session':' sessions');b.innerHTML=`<span><b>${esc(u.title)}</b><span class="mute">${esc(u.sub)}</span></span><span class="pill">${done}</span>`;b.onclick=()=>u.kind==='test'?testStart():ruleCard(u);list.append(b)});
- const soon=document.createElement('p');soon.className='mute small';soon.textContent='Coming next: American R · back vowels · sentence rhythm · intonation & can/can\'t · compounds · American T · linking.';list.append(soon);
+ const soon=document.createElement('p');soon.className='mute small';soon.textContent='Coming next: intonation & can/can\'t · compounds & phrasal verbs · American T · linking · TH, NG and dark L.';list.append(soon);
 }
 
 /* ---------- Hear: listen & choose ---------- */
@@ -257,14 +283,15 @@ function lcRound(items,{title,stepN,onEnd,count}){
   if(i>=trials.length)return onEnd({ok,n:trials.length,log});
   const it=trials[i];const pair=Array.isArray(it);
   const target=pair?pick(it):it.play, opts=pair?shuffle(it):it.opts;
-  const q=pair?'Which word did you hear? Voices change on purpose.':it.stress?'Which syllable was the strong one?':'Which ending sound did you hear?';
+  const q=pair?'Which word did you hear? Voices change on purpose.':it.word?'Which word was the strong one?':it.stress?'Which syllable was the strong one?':'Which ending sound did you hear?';
   const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">${i+1} / ${trials.length}</span></div>${steps(stepN)}
   <h2>${esc(title)}</h2><p class="mute">${q}</p>
-  <div class="card">${pair?'':`<div class="big" style="font-size:30px">${esc(it.hint)}</div>`}<div class="row"><button class="pri" id="again">▶ Play again</button></div><div class="opts" id="o"></div><div class="fb" id="fb"></div></div><div id="nx"></div>`);
+  <div class="card">${pair||!it.hint?'':`<div class="big" style="font-size:30px">${esc(it.hint)}</div>`}<div class="row"><button class="pri" id="again">▶ Play again</button></div><div class="opts" id="o"></div><div class="fb" id="fb"></div></div><div id="nx"></div>`);
   quit();
   let answered=false,src=null;
   const o=$('o');
   if(!pair)o.style.gridTemplateColumns=`repeat(${opts.length},minmax(0,1fr))`;
+  if(!pair&&it.word)o.classList.add('wd');
   const ai=pair?opts.indexOf(target):it.ai;
   opts.forEach((w,k)=>{const b=document.createElement('button');b.textContent=w;b.onclick=async()=>{if(answered||!live(my))return;answered=true;const right=k===ai;if(right)ok++;log.push({set:pair?it:[it.play],target:pair?target:it.play,right});b.classList.add(right?'right':'wrong');o.children[ai].classList.add('right');const fb=$('fb');fb.className='fb '+(right?'ok':'no');
    const nx=()=>{if(!live(my))return;const n=document.createElement('button');n.className='acc';n.style.width='100%';n.textContent='Next';n.onclick=()=>{i++;next()};$('nx').append(n)};
