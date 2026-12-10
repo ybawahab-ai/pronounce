@@ -74,6 +74,7 @@ ul.rule li{margin:4px 0}
 /* Hear items: an array = minimal set (one word plays, pick it); an object = {play, opts, ans} (pick a label for what you heard) */
 const ED=(w,a)=>({play:w,opts:['/t/','/d/','/ɪd/'],ai:['/t/','/d/','/ɪd/'].indexOf(a),hint:w,show:w+' → '+a});
 const SS=(t,s)=>{const w=t.replace(/[.?!]$/,'').split(' ');return {play:t,opts:w,ai:s,hint:'',stress:true,word:true,show:w.map((x,j)=>j===s?x.toUpperCase():x).join(' ')}};
+const TT=(w,k)=>{const L=['flap (soft D)','held / stopped','clear T','dropped after N'];return {play:w,opts:L,ai:k,hint:w,show:w+' → '+L[k],q:'Which kind of T did you hear?'}};
 const ST=(t,syl,s)=>({play:t,opts:syl,ai:s,hint:t,stress:true,show:syl.map((x,j)=>j===s?x.toUpperCase():x).join('·')});
 const UNITS=[
  {id:'test',title:'Placement test',sub:'3 minutes · find your targets',kind:'test'},
@@ -149,6 +150,46 @@ const UNITS=[
   say:[{t:'They eat them.',show:'They EAT them.'},{t:'He sees her.',show:'He SEES her.'},{t:'Bob sees Betty.',show:'BOB sees BETty.'},{t:'I need to call my brother.',show:'I NEED to CALL my BROTHer.'},{t:'What do you want for dinner?',show:'WHAT do you WANT for DINner?'},{t:'I\'d like a cup of coffee.',show:'I\'d LIKE a CUP of COFfee.'},{t:'Salt and pepper.',show:'SALT and PEPper.'},{t:'Bill and I fixed the bikes.',show:'BILL and I FIXED the BIKES.'}],
   use:['Dogs eat bones. They eat them.','I need to call my brother.','What do you want for dinner?','I\'d like a cup of coffee.'],
   videos:[['A7 · stair-step intonation','c82A-fDb4bE'],['A8 · rhythm tables','fZk8kt-sriE'],['A9 · nouns vs pronouns','WS3i_VVkMiU']]},
+ {id:'u10',title:'Intonation and can / can\'t',sub:'falls, rises, and the can\'t test',
+  rule:['Statements and <b>wh-questions fall</b> at the end: <i>Where do you live?</i> ↘','<b>Yes/no questions rise</b>: <i>Do you live here?</i> ↗','<b>can</b> is weak and quick: <i>I can go</i> = "I kən GO" (stress on the verb).','<b>can\'t</b> is strong, with a full /æ/ and a held T: <i>I CAN\'T go</i>. The vowel tells them apart more than the T does.','A list rises on each item and falls on the last: <i>apples↗, pears↗, and bananas↘</i>.'],
+  ar:'لا ترفع صوتك في آخر كل سؤال: أسئلة <bdi dir="ltr">what / where / why</bdi> تنزل في الآخر. وفي <bdi dir="ltr">can</bdi> لا تقل "كان" كاملة: قل "كِن" سريعة واضغط على الفعل. أما <bdi dir="ltr">can\'t</bdi> فهي قوية بفتحة واسعة.',
+  check:'can = quick "kən"? can\'t = strong "æ"? Right melody?',
+  hear:[['I can go.','I can\'t go.'],['She can swim.','She can\'t swim.'],['We can come tonight.','We can\'t come tonight.'],['He can drive.','He can\'t drive.'],['You can park here.','You can\'t park here.'],['You\'re coming.','You\'re coming?'],['She\'s a doctor.','She\'s a doctor?'],['It\'s ready.','It\'s ready?']],
+  say:[{t:'I can go.',show:'I kən GO.'},{t:'I can\'t go.',show:'I CAN\'T go.'},{t:'Where do you live?',show:'Where do you LIVE? ↘'},{t:'Do you live here?',show:'Do you live HERE? ↗'},{t:'What time is it?',show:'What TIME is it? ↘'},{t:'Is it ready?',show:'Is it READy? ↗'},{t:'I\'d like apples, pears, and bananas.',show:'apples↗ pears↗ and bananas↘'},{t:'She can\'t come, but he can.',show:'She CAN\'T come, but HE can.'}],
+  use:['Where do you live?','Do you live here?','I can go, but I can\'t stay.','I\'d like apples, pears, and bananas.'],
+  videos:[['A11 · can / can\'t','-9E5Ogd1Fl4'],['A10 · three reasons to move stress','zvkcyE9hu4I'],['A7 · stair-step melody','c82A-fDb4bE']]},
+ {id:'u11',title:'Compounds and phrasal verbs',sub:'WHITE House · turn it OFF',mode:'stress',
+  rule:['<b>Compound nouns</b> stress the first part: a <b>GREEN</b>house, the <b>WHITE</b> House, a <b>HOT</b> dog (food), <b>BOOK</b>store, <b>PARK</b>ing lot.','<b>Adjective + noun</b> stresses the noun: a green <b>HOUSE</b>, a hot <b>DAY</b>.','<b>Phrasal verbs</b> stress the particle: turn it <b>OFF</b>, pick it <b>UP</b>, figure it <b>OUT</b>.','The noun made from a phrasal verb flips back to the first part: to set <b>UP</b> → a <b>SET</b>up; to work <b>OUT</b> → a <b>WORK</b>out.'],
+  ar:'الكلمة المركبة تُعامَل كأنها كلمة واحدة: الضغط على الجزء الأول. أما الفعل المركّب (فعل + حرف) فالضغط على الحرف في الآخر: <bdi dir="ltr">turn it OFF</bdi>.',
+  check:'Stress on the right part?',
+  hear:[ST('a greenhouse',['green','house'],0),ST('a green house',['green','house'],1),ST('a bookstore',['book','store'],0),ST('a parking lot',['parking','lot'],0),ST('a hot day',['hot','day'],1),ST('to work out',['work','out'],1),ST('a workout',['work','out'],0),ST('to set up',['set','up'],1),ST('a setup',['set','up'],0),SS('Turn it off.',2),SS('Pick it up.',2),SS('Figure it out.',2),SS('Look it up.',2)],
+  say:[{t:'a greenhouse',show:'a GREENhouse'},{t:'a green house',show:'a green HOUSE'},{t:'the White House',show:'the WHITE House'},{t:'a parking lot',show:'a PARKing lot'},{t:'Turn it off.',show:'Turn it OFF.'},{t:'Pick it up.',show:'Pick it UP.'},{t:'to set up',show:'to set UP'},{t:'a setup',show:'a SETup'}],
+  use:['Turn it off and pick it up.','We met at the bookstore near the parking lot.','Let\'s set it up before the workout.','Can you figure it out?'],
+  videos:[['A14 · compound words','sPRY2WdLTqA'],['A15 · set phrases vs phrasal verbs','lbOfB2db3f0']]},
+ {id:'u12',title:'American T',sub:'water · button · twenty',
+  rule:['<b>Flap T</b>: between vowels, after a stressed syllable, T becomes a quick soft D: <i>water, better, city, got it, a lot of</i>. So <i>latter</i> and <i>ladder</i> sound the same.','<b>Held T</b>: before N or at the end, the tongue stops and holds: <i>button, mountain, hot dog, get them</i>.','<b>Clear T</b>: at the start of a stressed syllable it stays a crisp T: <i>top, attack, Italian</i>.','<b>Dropped T</b>: after N it often disappears: <i>twenty</i> = "twenny", <i>internet</i> = "innernet", <i>center</i> = "cenner".'],
+  ar:'الـ <bdi>T</bdi> الأمريكية بين حركتين تصبح ضربة خفيفة تشبه الدال أو الراء العربية المفردة: <bdi dir="ltr">water</bdi> ≈ "وَدَر". وقبل <bdi>N</bdi> أوقف الهواء ولا تفجّر التاء: <bdi dir="ltr">button</bdi>.',
+  check:'Which T did you use? Matches the model?',
+  hear:[TT('water',0),TT('better',0),TT('city',0),TT('party',0),TT('got it',0),TT('a lot of',0),TT('button',1),TT('mountain',1),TT('hot dog',1),TT('certain',1),TT('top',2),TT('attack',2),TT('Italian',2),TT('return',2),TT('twenty',3),TT('internet',3),TT('center',3),TT('interview',3)],
+  say:[{t:'water',show:'water ("wadder")'},{t:'better',show:'better ("bedder")'},{t:'city',show:'city ("ciddy")'},{t:'got it',show:'got it ("gaddit")'},{t:'button',show:'button (held T)'},{t:'mountain',show:'mountain (held T)'},{t:'twenty',show:'twenty ("twenny")'},{t:'internet',show:'internet ("innernet")'},{t:'Italian',show:'iTALian (clear T)'}],
+  use:['Put a little bit of water in the kettle.','I got it at a party in the city.','Twenty people went to the interview.','Press the button on the mountain bike.'],
+  videos:[['A2 · US vs UK T','bI_NJIBq5uI'],['P13 · better vs butter','T5CWmfET7vY']]},
+ {id:'u13',title:'Linking',sub:'words that flow together',
+  rule:['<b>Consonant → vowel</b>: the consonant jumps to the next word: <i>turn it off</i> = "tur-ni-toff", <i>an apple</i> = "a-napple".','<b>Vowel → vowel</b>: glide with a small y or w: <i>I am</i> = "I-yam", <i>go out</i> = "go-wout".','<b>Same consonant</b>: hold it once, longer: <i>big game, black cat</i>. Don\'t say it twice, and don\'t drop it.','<b>T, D, S, Z + you</b>: did you = "dijoo", what you = "whachoo", this year = "thishyear", as you = "azhoo". (Tim And Danny Saw a Zombie.)'],
+  ar:'في العربية نقف على آخر الكلمة أو نضع همزة قبل الكلمة التي تبدأ بحركة. في الإنجليزية لا همزة: انقل الحرف الأخير إلى الكلمة التالية، كأن الجملة كلمة واحدة: <bdi dir="ltr">turn it off</bdi> ≈ "تيرنيتوف".',
+  check:'No pause or glottal stop between words?',
+  hear:[['Pick it up.','Pick them up.'],['Turn it off.','Turn them off.'],['Did you eat?','Do you eat?'],['What did you do?','What do you do?'],['Is he in?','Is she in?'],['I\'ll ask him.','I\'ll ask them.'],['Put it on.','Put them on.'],['Could you help?','Can you help?']],
+  say:[{t:'Turn it off.',show:'tur-ni-TOFF'},{t:'an apple',show:'a-NAPple'},{t:'I am',show:'I-yam'},{t:'go out',show:'go-WOUT'},{t:'big game',show:'bi(g)GAME — one long g'},{t:'Did you eat?',show:'di-JOO-eat?'},{t:'What do you want?',show:'wha-də-yə WANT?'},{t:'Nice to meet you.',show:'nice tə MEE-choo'}],
+  use:['Turn it off and pick it up.','Did you eat an apple?','What do you want to do?','Nice to meet you. I\'ll ask him about it.'],
+  videos:[['A16 · linking','sxffT-tYxsA'],['A17 · consonant to vowel','kabNBEPDwCg'],['A18 · consonant to consonant','5yqkwLUJlT8'],['A19 · vowel to vowel','aMc8LsKozFk'],['A20 · Tim And Danny Saw a Zombie','7QEhbnc2lPs']]},
+ {id:'u14',title:'TH, NG and dark L',sub:'think · then · sing · feel',
+  rule:['<b>TH</b>: put the tongue tip lightly between the teeth and blow. <i>think</i> is voiceless (like ث), <i>this, then, the</i> are voiced (like ذ). The voiced one is standard American, not optional.','<b>NG</b> at the end is one nasal sound with no g after it: <i>sing</i> = "siŋ", not "sing-g". <i>singer</i> has no g either; <i>finger</i> does.','<b>Dark L</b> at the end of a word or before a consonant: raise the back of the tongue: <i>feel, full, milk, world, people</i>.'],
+  ar:'عندك ث و ذ في العربية الفصحى: <bdi dir="ltr">think</bdi> بثاء و<bdi dir="ltr">this</bdi> بذال. لا تقلبها إلى س/ز أو ت/د. وفي <bdi dir="ltr">sing</bdi> لا تنطق جيماً أو غيناً في الآخر: نون من الأنف فقط.',
+  check:'Tongue between teeth for TH? No g after NG?',
+  pairs:[['think','sink'],['thin','tin'],['thank','tank'],['three','tree'],['then','den'],['they','day'],['breathe','breeze'],['clothing','closing'],['sing','sin'],['thing','thin'],['rang','ran'],['bang','ban']],
+  say:['think','three','this','then','breathe','sing','thing','singer','finger','feel','milk','people'],
+  use:['I think these three things are worth it.','They thanked their mother.','The singer kept singing all evening.','Fill the bottle with milk.'],
+  videos:[['P6 · TH, SH, CH, PH','AH5S0i3PJ00'],['P12 · NG, WAR','HYy3zN4JN3Q'],['P2 · TH drill words','DTZAQ9B1yIU']]},
 ];
 const TEST_PAIRS=[['pin','bin'],['pack','back'],['bit','bet'],['ship','sheep'],['bad','bed'],['late','let'],['coat','cot'],['fan','van'],['rice','rise'],['pull','bull'],['live','leave'],['gate','get']];
 const TEST_MAP={pin:'u1',pack:'u1',pull:'u1',bit:'u2',ship:'u2',bad:'u2',live:'u2',late:'u3',gate:'u3',coat:'u3',fan:'u5',rice:'u5'};
@@ -272,7 +313,7 @@ function home(){
    r.append(b);vl.append(r)})});
  const list=$('list');
  UNITS.forEach(u=>{const b=document.createElement('button');b.className='unit';const n=(S.units[u.id]||{}).sessions||0;const done=u.id==='test'?(S.test?'done':'start here'):n+(n===1?' session':' sessions');b.innerHTML=`<span><b>${esc(u.title)}</b><span class="mute">${esc(u.sub)}</span></span><span class="pill">${done}</span>`;b.onclick=()=>u.kind==='test'?testStart():ruleCard(u);list.append(b)});
- const soon=document.createElement('p');soon.className='mute small';soon.textContent='Coming next: intonation & can/can\'t · compounds & phrasal verbs · American T · linking · TH, NG and dark L.';list.append(soon);
+ const soon=document.createElement('p');soon.className='mute small';soon.textContent='All units are in. Repeat your weakest ones: about 5 weeks of steady practice is when gains usually show.';list.append(soon);
 }
 
 /* ---------- Hear: listen & choose ---------- */
@@ -283,14 +324,15 @@ function lcRound(items,{title,stepN,onEnd,count}){
   if(i>=trials.length)return onEnd({ok,n:trials.length,log});
   const it=trials[i];const pair=Array.isArray(it);
   const target=pair?pick(it):it.play, opts=pair?shuffle(it):it.opts;
-  const q=pair?'Which word did you hear? Voices change on purpose.':it.word?'Which word was the strong one?':it.stress?'Which syllable was the strong one?':'Which ending sound did you hear?';
+  const q=pair?(opts.some(x=>x.includes(' '))?'Which one did you hear? Voices change on purpose.':'Which word did you hear? Voices change on purpose.'):it.q?it.q:it.word?'Which word was the strong one?':it.stress?'Which syllable was the strong one?':'Which ending sound did you hear?';
   const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">${i+1} / ${trials.length}</span></div>${steps(stepN)}
   <h2>${esc(title)}</h2><p class="mute">${q}</p>
   <div class="card">${pair||!it.hint?'':`<div class="big" style="font-size:30px">${esc(it.hint)}</div>`}<div class="row"><button class="pri" id="again">▶ Play again</button></div><div class="opts" id="o"></div><div class="fb" id="fb"></div></div><div id="nx"></div>`);
   quit();
   let answered=false,src=null;
   const o=$('o');
-  if(!pair)o.style.gridTemplateColumns=`repeat(${opts.length},minmax(0,1fr))`;
+  if(!pair)o.style.gridTemplateColumns=`repeat(${it.stress?opts.length:Math.min(opts.length,opts.some(x=>x.length>6)?2:3)},minmax(0,1fr))`;
+  if(opts.some(x=>x.length>10))o.classList.add('wd');
   if(!pair&&it.word)o.classList.add('wd');
   const ai=pair?opts.indexOf(target):it.ai;
   opts.forEach((w,k)=>{const b=document.createElement('button');b.textContent=w;b.onclick=async()=>{if(answered||!live(my))return;answered=true;const right=k===ai;if(right)ok++;log.push({set:pair?it:[it.play],target:pair?target:it.play,right});b.classList.add(right?'right':'wrong');o.children[ai].classList.add('right');const fb=$('fb');fb.className='fb '+(right?'ok':'no');
@@ -299,7 +341,7 @@ function lcRound(items,{title,stepN,onEnd,count}){
    fb.textContent=right?'Right. Compare them, same voice:':'It was “'+target+'”. Compare them, same voice:';
    const cmp=src&&src.h?null:src;
    const rp=document.createElement('div');rp.className='row';rp.style.marginTop='10px';
-   opts.forEach(x=>{const r=document.createElement('button');r.textContent='▶ '+x;r.onclick=()=>{playWord(x,cmp||undefined)};rp.append(r)});
+   opts.forEach(x=>{const r=document.createElement('button');r.textContent='▶ '+x;if(x.length>8){r.style.whiteSpace='normal';r.style.fontSize='15px'}r.onclick=()=>{playWord(x,cmp||undefined)};rp.append(r)});
    fb.after(rp);nx();
    for(const x of opts){if(!live(my))return;await playWord(x,cmp||undefined);await wait(250)}
   };o.append(b)});
