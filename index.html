@@ -96,7 +96,7 @@ const PARAGRAPH='Please call Stella. Ask her to bring these things with her from
 
 /* ---------- storage (no audio, ever) ---------- */
 const KEY='pronounce-v1';
-let S={units:{},test:null,sr:false,rate:1};
+let S={units:{},test:null,sr:false,rate:1,off:['af_nicole','am_puck']};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)S=Object.assign(S,s)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const U=id=>UNITS.find(u=>u.id===id);
@@ -126,18 +126,20 @@ function playUrl(url,rate){return new Promise(res=>{const a=new Audio(url);CUR=a
 /* pre-made Kokoro voices (Kokoro-82M, Apache-2.0): audio/index.json maps text -> {voice: file} */
 let KO={};
 const KO_READY=fetch('audio/index.json').then(r=>r.ok?r.json():{}).then(j=>{KO=j||{}}).catch(()=>{});
-const koVoices=t=>Object.keys(KO[t]||{});
+const VOICE_NAMES={af_heart:'Heart (woman)',af_bella:'Bella (woman)',af_nicole:'Nicole (woman, soft)',am_michael:'Michael (man)',am_fenrir:'Fenrir (man)',am_puck:'Puck (man)'};
+/* voices the user has switched on; if all of a text's voices are off, use them anyway */
+const koVoices=t=>{const all=Object.keys(KO[t]||{});const on=all.filter(v=>!(S.off||[]).includes(v));return on.length?on:all};
 /* play text with a Kokoro voice (kv, or a random one); false if there is no file for it */
-async function playKo(t,kv,rate){const m=KO[t];if(!m)return false;if(!m[kv])kv=pick(Object.keys(m));await playUrl(m[kv],rate);return kv}
+async function playKo(t,kv,rate){const m=KO[t];if(!m)return false;if(!m[kv])kv=pick(koVoices(t));await playUrl(m[kv],rate);return kv}
 /* sentences and the paragraph: Kokoro file when there is one, else the device voice */
 async function speak(t,{kv,voice,rate}={}){await KO_READY;if(KO[t])return {kv:await playKo(t,kv,rate)};await say(t,{voice,rate});return {voice}}
 
 /* play a word from a random source: a Kokoro voice, sometimes a real US speaker; device voices only as fallback */
-async function playWord(w,src){
+async function playWord(w,src,{human:useHuman=true}={}){
  await KO_READY;
  const kos=koVoices(w);
  if(!src){
-  const h=await human(w);
+  const h=useHuman?await human(w):null;
   if(kos.length)src=(h&&Math.random()<1/(kos.length+1))?{h}:{kv:pick(kos)};
   else{const n=VOICES.length||1;src=(h&&Math.random()<1/(n+1))?{h}:{v:VOICES.length?pick(VOICES):null}}
  }
@@ -188,10 +190,18 @@ function home(){
  h(`<h1>Pronounce</h1><p class="mute">American accent, 10–15 minutes a day. Hear it → say it → use it.</p>
  <div class="banner">Your voice recordings stay in this page's memory and are deleted when you leave or close it. Nothing is saved.</div>
  ${tgt}<div id="list"></div>
+ <div class="card small"><b>Voices</b><p class="mute" style="margin:4px 0 8px">Tap ▶ to hear one. Untick any voice that sounds odd; it won't be used.</p><div id="vl"></div></div>
  <div class="card small"><label class="toggle"><input type="checkbox" id="sr" ${S.sr?'checked':''} ${SR?'':'disabled'}> Speech check: let Chrome tell me which word it heard</label>
  <p class="mute" style="margin:6px 0 0">Optional. When you tap “Check”, Chrome sends that one attempt to Google's speech service to turn it into text. Recordings you play back never leave the phone.${SR?'':' (Not available in this browser.)'}</p></div>
  <p class="mute small">Lessons follow zAmericanEnglish's phonetics and accent courses, reordered for Arabic speakers. Audio: American voices made with the free Kokoro-82M model (Apache-2.0), plus US recordings from the Free Dictionary API (Wiktionary contributors, CC BY-SA) when available. Your phone's voices are used only if a file is missing.</p>`);
  document.getElementById('sr').onchange=e=>{S.sr=e.target.checked;save()};
+ KO_READY.then(()=>{const vl=document.getElementById('vl');if(!vl)return;const vs=Object.keys(KO.happy||{});if(!vs.length){vl.textContent='Voice files not loaded.';return}
+  vs.forEach(v=>{const r=document.createElement('div');r.className='top';r.style.margin='4px 0';
+   r.innerHTML=`<label class="toggle"><input type="checkbox" ${(S.off||[]).includes(v)?'':'checked'}> ${esc(VOICE_NAMES[v]||v)}</label>`;
+   const b=document.createElement('button');b.className='ghost';b.textContent='▶';b.onclick=()=>{stopAudio();speak('Pay attention.',{kv:v}).then(()=>{})};
+   if(!(KO['Pay attention.']||{})[v])b.onclick=()=>{stopAudio();playKo('happy',v)};
+   r.querySelector('input').onchange=e=>{S.off=(S.off||[]).filter(x=>x!==v);if(!e.target.checked)S.off.push(v);save()};
+   r.append(b);vl.append(r)})});
  const list=document.getElementById('list');
  UNITS.forEach(u=>{const b=document.createElement('button');b.className='unit';const done=u.id==='test'?(S.test?'done':'start here'):((S.units[u.id]||{}).sessions||0)+' sessions';b.innerHTML=`<span><b>${esc(u.title)}</b><span class="mute">${esc(u.sub)}</span></span><span class="pill">${done}</span>`;b.onclick=()=>u.kind==='test'?testStart():ruleCard(u);list.append(b)});
  const soon=document.createElement('p');soon.className='mute small';soon.textContent='Next units (coming): "ay/oh" glides · word stress & schwa · F/V, S/Z · endings & clusters · American R · …';list.append(soon);
@@ -208,11 +218,15 @@ function lcRound(items,{title,stepN,onEnd,count}){
   <h2>${esc(title)}</h2><p class="mute">Which word did you hear? Voices change on purpose.</p>
   <div class="card"><div class="row"><button class="pri" id="again">▶ Play again</button></div><div class="opts" id="o"></div><div class="fb" id="fb"></div></div><div id="nx"></div>`);
   document.getElementById('q').onclick=home;
-  let src=await playWord(target);
-  document.getElementById('again').onclick=()=>playWord(target,src);
+  let src=await playWord(target,null,{human:false});
+  document.getElementById('again').onclick=()=>{stopAudio();playWord(target,src)};
   const o=document.getElementById('o');let answered=false;
-  shuffle(set).forEach(w=>{const b=document.createElement('button');b.textContent=w;b.onclick=async()=>{if(answered)return;answered=true;const right=w===target;if(right)ok++;log.push({set,target,right});b.classList.add(right?'right':'wrong');[...o.children].find(x=>x.textContent===target).classList.add('right');const fb=document.getElementById('fb');fb.className='fb '+(right?'ok':'no');fb.textContent=right?'Right.':'It was “'+target+'”. Listen to both:';
-   for(const x of set){await playWord(x,src.h?null:src)}
+  shuffle(set).forEach(w=>{const b=document.createElement('button');b.textContent=w;b.onclick=async()=>{if(answered)return;answered=true;const right=w===target;if(right)ok++;log.push({set,target,right});b.classList.add(right?'right':'wrong');[...o.children].find(x=>x.textContent===target).classList.add('right');const fb=document.getElementById('fb');fb.className='fb '+(right?'ok':'no');fb.textContent=right?'Right. Compare them, same voice:':'It was “'+target+'”. Compare them, same voice:';
+   const cmp=src.h?null:src;
+   const rp=document.createElement('div');rp.className='row';rp.style.marginTop='10px';
+   set.forEach(x=>{const r=document.createElement('button');r.textContent='▶ '+x;r.onclick=()=>{stopAudio();playWord(x,cmp||undefined)};rp.append(r)});
+   fb.after(rp);
+   for(const x of set){await playWord(x,cmp||undefined);await new Promise(r=>setTimeout(r,250))}
    const n=document.createElement('button');n.className='acc';n.style.width='100%';n.textContent='Next';n.onclick=()=>{stopAudio();i++;next()};document.getElementById('nx').append(n)};o.append(b)});
  };
  next();
