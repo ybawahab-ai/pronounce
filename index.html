@@ -191,8 +191,8 @@ function home(){
  <div class="banner">Your voice recordings stay in this page's memory and are deleted when you leave or close it. Nothing is saved.</div>
  ${tgt}<div id="list"></div>
  <div class="card small"><b>Voices</b><p class="mute" style="margin:4px 0 8px">Tap ▶ to hear one. Untick any voice that sounds odd; it won't be used.</p><div id="vl"></div></div>
- <div class="card small"><label class="toggle"><input type="checkbox" id="sr" ${S.sr?'checked':''} ${SR?'':'disabled'}> Speech check: let Chrome tell me which word it heard</label>
- <p class="mute" style="margin:6px 0 0">Optional. When you tap “Check”, Chrome sends that one attempt to Google's speech service to turn it into text. Recordings you play back never leave the phone.${SR?'':' (Not available in this browser.)'}</p></div>
+ <div class="card small"><label class="toggle"><input type="checkbox" id="sr" ${S.sr?'checked':''} ${SR?'':'disabled'}> Rough speech check: let Chrome guess which word it heard</label>
+ <p class="mute" style="margin:6px 0 0">Optional, and only a rough hint: Chrome writes down the word you most likely meant, so it can miss small sound errors or flag good attempts. Trust your ears first: compare your recording with the model. When you tap “Check”, Chrome sends that one attempt to Google's speech service to turn it into text. Recordings you play back never leave the phone.${SR?'':' (Not available in this browser.)'}</p></div>
  <p class="mute small">Lessons follow zAmericanEnglish's phonetics and accent courses, reordered for Arabic speakers. Audio: American voices made with the free Kokoro-82M model (Apache-2.0), plus US recordings from the Free Dictionary API (Wiktionary contributors, CC BY-SA) when available. Your phone's voices are used only if a file is missing.</p>`);
  document.getElementById('sr').onchange=e=>{S.sr=e.target.checked;save()};
  KO_READY.then(()=>{const vl=document.getElementById('vl');if(!vl)return;const vs=Object.keys(KO.happy||{});if(!vs.length){vl.textContent='Voice files not loaded.';return}
@@ -263,7 +263,7 @@ function sayRound(u,res){
   document.getElementById('mic').append(micButton('Record',url=>{clip=url;['mine','ab'].forEach(id=>document.getElementById(id).disabled=false);playUrl(url);showRate()},4000));
   document.getElementById('mine').onclick=()=>clip&&playUrl(clip);
   document.getElementById('ab').onclick=async()=>{await model();clip&&await playUrl(clip)};
-  if(S.sr&&SR){const c=document.createElement('button');c.className='ghost';c.style.width='100%';c.textContent='Check: what did Chrome hear?';c.onclick=async()=>{const fb=document.getElementById('fb');fb.className='fb';fb.textContent='Listening… say “'+w+'”';const alts=await listen();if(alts===null){fb.className='fb no';fb.textContent='Speech check unavailable right now.';return}
+  if(S.sr&&SR){const c=document.createElement('button');c.className='ghost';c.style.width='100%';c.textContent='Rough check: what did Chrome hear?';c.onclick=async()=>{const fb=document.getElementById('fb');fb.className='fb';fb.textContent='Listening… say “'+w+'”';const alts=await listen();if(alts===null){fb.className='fb no';fb.textContent='Speech check unavailable right now.';return}
    const first=words(alts[0]||'');const any=alts.flatMap(words);
    const hit=first.includes(w),heardP=partner.find(p=>first.includes(p));
    sr.push({w,hit});
