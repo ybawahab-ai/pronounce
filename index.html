@@ -70,6 +70,9 @@ ul.rule li{margin:4px 0}
 <script>
 {
 /* ---------- content ---------- */
+/* Hear items: an array = minimal set (one word plays, pick it); an object = {play, opts, ans} (pick a label for what you heard) */
+const ED=(w,a)=>({play:w,opts:['/t/','/d/','/ɪd/'],ai:['/t/','/d/','/ɪd/'].indexOf(a),hint:w,show:w+' → '+a});
+const ST=(t,syl,s)=>({play:t,opts:syl,ai:s,hint:t,stress:true,show:syl.map((x,j)=>j===s?x.toUpperCase():x).join('·')});
 const UNITS=[
  {id:'test',title:'Placement test',sub:'3 minutes · find your targets',kind:'test'},
  {id:'u1',title:'P vs B',sub:'Puff of air or a buzz',
@@ -88,215 +91,263 @@ const UNITS=[
   say:['ship','sheep','bit','bet','bad','bed','live','leave','man','men'],
   use:['Big Sis and Liz sit.','Rex set a wet net on the bed.','Dad had a pan.','Mack has a pet hen.'],
   videos:[['P1 · short e vs short i','804e5iDYzSc'],['P2 · short a, e, i','DTZAQ9B1yIU'],['A5 · 11 key vowels','zk1XuJHS5LY']]},
+ {id:'u3',title:'"ay" and "oh" must glide',sub:'late · let · coat · cot',
+  rule:['In American English, <b>/eɪ/</b> always slides: <i>day</i> = "deh-ee". A flat "ē" sounds like <i>let</i> or just foreign.','<b>/oʊ/</b> always slides too: <i>go</i> = "goh-oo". A flat "ō" can sound like <i>cot</i> or <i>caught</i>.','Finish the vowel with a tiny "y" (for ay) or "w" (for oh) closing.','<i>ai, a_e, ay</i> (rain, late, day) and <i>oa, o_e, ow</i> (boat, home, low) are common spellings of these sounds.'],
+  ar:'في اللهجات نقول "بيت" و"يوم" بحركة مسطّحة (ē / ō). في الأمريكية لا تبقى الحركة ثابتة: أنهِ <bdi>ay</bdi> بياء خفيفة و<bdi>oh</bdi> بواو خفيفة: <bdi dir="ltr">late = leɪt, go = goʊ</bdi>.',
+  check:'Did the vowel slide (ay→ee, oh→oo)?',
+  pairs:[['late','let'],['gate','get'],['pain','pen'],['sale','sell'],['wait','wet'],['taste','test'],['age','edge'],['coat','cot'],['note','not'],['road','rod'],['hope','hop'],['boat','bought'],['low','law'],['so','saw'],['phone','fawn']],
+  say:['late','wait','pain','age','coat','note','road','hope','phone','go'],
+  use:['Jake ate a cake by the lake.','The man drove to the store near his home.','I won\'t want that.','Wait for me at the gate.'],
+  videos:[['P5 · vowel teams ai, oa','Shn-VnocabE'],['P10 · magic e','Gc17j2Jj46Y'],['A7 · stretching vowels','c82A-fDb4bE'],['P13 · won\'t vs want','T5CWmfET7vY']]},
+ {id:'u4',title:'Word stress and schwa',sub:'one strong syllable, the rest shrink',mode:'stress',
+  rule:['Every word has <b>one strong syllable</b>: longer, louder and a little higher.','The weak syllables shrink, usually to a quick "uh" (schwa /ə/): <i>about</i> = ə-BOUT, <i>banana</i> = bə-NA-nə.','Shrinking the weak syllables matters as much as pushing the strong one.','Same spelling, different stress: a <b>RE</b>cord (noun) / to re<b>CORD</b> (verb); a <b>PER</b>mit / to per<b>MIT</b>.','Endings guide you: stress falls just before <i>-tion, -ic, -ity, -ial</i> (eCOnomy → ecoNOMic).'],
+  ar:'نحن نرفع نبرة الصوت فقط ونقول كل الحركات كاملة. في الإنجليزية: أطِل المقطع القوي، واختصر البقية حتى تصير "أَ" سريعة. جرّب حيلة الأستاذ إبراهيم: شُدّ مطاطة على المقطع القوي فقط.',
+  check:'One strong syllable? Others short?',
+  hear:[ST('about',['a','bout'],1),ST('today',['to','day'],1),ST('problem',['prob','lem'],0),ST('banana',['ba','na','na'],1),ST('family',['fam','i','ly'],0),ST('photograph',['pho','to','graph'],0),ST('photography',['pho','tog','ra','phy'],1),ST('photographic',['pho','to','graph','ic'],2),ST('economy',['e','con','o','my'],1),ST('economic',['ec','o','nom','ic'],2),ST('develop',['de','vel','op'],1),ST('accident',['ac','ci','dent'],0),ST('accidental',['ac','ci','den','tal'],2),ST('a record',['re','cord'],0),ST('to record',['re','cord'],1),ST('a present',['pres','ent'],0),ST('to present',['pre','sent'],1),ST('an object',['ob','ject'],0),ST('to object',['ob','ject'],1),ST('a permit',['per','mit'],0),ST('to permit',['per','mit'],1)],
+  say:[{t:'about',show:'a·BOUT'},{t:'banana',show:'ba·NA·na'},{t:'problem',show:'PROB·lem'},{t:'family',show:'FAM·i·ly'},{t:'photography',show:'pho·TOG·ra·phy'},{t:'economic',show:'ec·o·NOM·ic'},{t:'a record',show:'a RE·cord'},{t:'to record',show:'to re·CORD'},{t:'a permit',show:'a PER·mit'},{t:'to permit',show:'to per·MIT'}],
+  use:['Today we can talk about the problem.','How much do you estimate that the estimate will be?','City Hall wouldn\'t permit them to get a permit.','My family loves bananas.'],
+  videos:[['A8 · 3 ways to stress','fZk8kt-sriE'],['A12 · noun/verb pairs','rC66Y60P8cQ'],['A13 · stress in sentences','UyIihuHi1Us']]},
+ {id:'u5',title:'F vs V, S vs Z',sub:'add the buzz',
+  rule:['<b>V</b> = <b>F</b> plus voice: top teeth on the lower lip, and your throat buzzes.','For Arabic speakers the slip goes one way: <i>very</i> comes out as "fery". Keep the buzz.','<b>Z</b> = a buzzing <b>S</b>. Many endings are really Z: <i>is, his, eyes, plays, dogs</i>.','Before a voiced ending the vowel is longer: <i>rise</i> is longer than <i>rice</i>, <i>save</i> longer than <i>safe</i>.'],
+  ar:'<bdi>V</bdi> هي فاء مع اهتزاز في الحلق (مثل ڤ). ضع يدك على حلقك وقل فففف ثم ڤڤڤڤ: يجب أن تشعر بالفرق. ونفس الشيء: سسسس ثم ززززز. ولا تقصّر الحركة قبل الحرف المهتز: <bdi dir="ltr">rise</bdi> أطول من <bdi dir="ltr">rice</bdi>.',
+  check:'Buzz on V and Z? Longer vowel before them?',
+  pairs:[['fan','van'],['fine','vine'],['few','view'],['ferry','very'],['safe','save'],['leaf','leave'],['belief','believe'],['proof','prove'],['sip','zip'],['bus','buzz'],['price','prize'],['rice','rise'],['place','plays'],['loose','lose'],['ice','eyes']],
+  say:['van','very','view','save','believe','zip','buzz','prize','rise','lose'],
+  use:['I believe it\'s very valuable.','Vicky gave five votes.','His eyes are always busy.','Is the price a prize?'],
+  videos:[['A3 · face vs phase','xchrENW31vU'],['A7 · vowel length (seat/seed)','c82A-fDb4bE']]},
+ {id:'u6',title:'Endings and clusters',sub:'asked · helped · street · world',
+  rule:['<b>-ed</b> has three sounds: <b>/t/</b> after voiceless sounds (helped, asked), <b>/d/</b> after voiced sounds (played, lived), <b>/ɪd/</b> only after t or d (wanted, needed).','No extra vowel: <i>asked</i> is one syllable, not "ask-ed".','Groups at the start (<i>str-, spr-, scr-, sk-</i>) begin straight on the S: <i>street</i>, not "istreet".','Keep endings: <i>months, texts, world</i> — go straight from L to D in <i>world</i>.'],
+  ar:'العربية لا تبدأ بحرفين ساكنين، لذلك نضيف همزة أو حركة: "إسكول". ابدأ بالسين مباشرة كصفير: سسسـtreet. وفي <bdi dir="ltr">asked</bdi> لا تضف حركة بين <bdi>k</bdi> و<bdi>t</bdi>.',
+  check:'No added vowel? Ending clearly there?',
+  hear:[ED('helped','/t/'),ED('asked','/t/'),ED('watched','/t/'),ED('laughed','/t/'),ED('fixed','/t/'),ED('played','/d/'),ED('lived','/d/'),ED('cleaned','/d/'),ED('called','/d/'),ED('robbed','/d/'),ED('wanted','/ɪd/'),ED('needed','/ɪd/'),ED('started','/ɪd/'),ED('decided','/ɪd/'),['ask','asked'],['help','helped'],['play','played'],['month','months'],['text','texts'],['desk','desks']],
+  say:['asked','helped','watched','played','lived','wanted','months','texts','street','script','world','strength'],
+  use:['She helped and asked twice.','The script was split into six texts.','I walked down the street and waited.','He played and lived in this world.'],
+  videos:[['P11 · -ed endings, "world"','zbKiMyIYQP8'],['P10 · helped = one syllable','Gc17j2Jj46Y'],['P13 · word vs world','T5CWmfET7vY']]},
 ];
 const TEST_PAIRS=[['pin','bin'],['pack','back'],['bit','bet'],['ship','sheep'],['bad','bed'],['late','let'],['coat','cot'],['fan','van'],['rice','rise'],['pull','bull'],['live','leave'],['gate','get']];
 const TEST_MAP={pin:'u1',pack:'u1',pull:'u1',bit:'u2',ship:'u2',bad:'u2',live:'u2',late:'u3',gate:'u3',coat:'u3',fan:'u5',rice:'u5'};
-const UNIT_NAMES={u1:'P vs B',u2:'Short front vowels',u3:'"ay" and "oh" glides (coming)',u5:'F/V and S/Z (coming)'};
+const UNIT_NAMES={u1:'P vs B',u2:'Short front vowels',u3:'"ay" and "oh" glides',u5:'F vs V, S vs Z'};
 const PARAGRAPH='Please call Stella. Ask her to bring these things with her from the store: six spoons of fresh snow peas, five thick slabs of blue cheese, and maybe a snack for her brother Bob.';
 
-/* ---------- storage (no audio, ever) ---------- */
+/* ---------- storage (scores and settings only — no audio, ever) ---------- */
 const KEY='pronounce-v1';
 let S={units:{},test:null,sr:false,rate:1,off:['af_nicole','am_puck']};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)S=Object.assign(S,s)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const U=id=>UNITS.find(u=>u.id===id);
 const app=document.getElementById('app');
+const $=id=>document.getElementById(id);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
-/* ---------- voices ---------- */
+/* every screen change bumps SCREEN; async code checks it so a finished screen never touches the next one */
+let SCREEN=0;
+const live=n=>n===SCREEN;
+
+/* ---------- device voices (fallback only) ---------- */
 let VOICES=[];
 function loadVoices(){const v=speechSynthesis.getVoices();VOICES=v.filter(x=>/^en[-_]US/i.test(x.lang));if(!VOICES.length)VOICES=v.filter(x=>/^en/i.test(x.lang))}
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
-function say(text,{voice,rate}={}){return new Promise(res=>{if(!('speechSynthesis' in window))return res();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';const v=voice||VOICES[0];if(v)u.voice=v;u.rate=(rate||1)*S.rate;u.onend=u.onerror=()=>res();speechSynthesis.speak(u);setTimeout(res,8000)})}
+function say(text,{voice,rate}={}){return new Promise(res=>{if(!('speechSynthesis' in window))return res();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';const v=voice||VOICES[0];if(v)u.voice=v;u.rate=rate||1;u.onend=u.onerror=()=>res();speechSynthesis.speak(u);setTimeout(res,2000+text.length*90)})}
 
-/* human recordings from the free dictionary (US only), cached per page visit */
+/* human recordings from the free dictionary (US only), cached per visit */
 const HUMAN=new Map();
 async function human(w){
+ if(/\s/.test(w))return null;
  if(HUMAN.has(w))return HUMAN.get(w);
- let url=null;
- try{const r=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(w));if(r.ok){const j=await r.json();for(const e of j)for(const p of (e.phonetics||[])){if(p.audio&&/-us\.mp3$/i.test(p.audio)){url=p.audio.startsWith('//')?'https:'+p.audio:p.audio;break}}}}catch(e){}
- HUMAN.set(w,url);return url;
+ const p=(async()=>{try{const r=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(w));if(r.ok){const j=await r.json();for(const e of j)for(const p of (e.phonetics||[]))if(p.audio&&/-us\.mp3$/i.test(p.audio))return p.audio.startsWith('//')?'https:'+p.audio:p.audio}}catch(e){}return null})();
+ HUMAN.set(w,p);return p;
 }
+
+/* one sound at a time: starting a new one stops the old one */
 let CUR=null;
-function stopAudio(){if(CUR){CUR.pause();CUR.onended&&CUR.onended()}CUR=null;if('speechSynthesis' in window)speechSynthesis.cancel()}
-function playUrl(url,rate){return new Promise(res=>{const a=new Audio(url);CUR=a;a.playbackRate=(rate||1)*S.rate;a.onended=a.onerror=()=>{if(CUR===a)CUR=null;res()};a.play().catch(()=>res())})}
+function stopAudio(){const a=CUR;CUR=null;if(a){a.pause();a._done&&a._done()}if('speechSynthesis' in window)speechSynthesis.cancel()}
+function playUrl(url,rate=1){stopAudio();return new Promise(res=>{const a=new Audio(url);CUR=a;a._done=res;a.playbackRate=rate;a.onended=a.onerror=()=>{if(CUR===a)CUR=null;res()};a.play().catch(()=>res())})}
 
 /* pre-made Kokoro voices (Kokoro-82M, Apache-2.0): audio/index.json maps text -> {voice: file} */
 let KO={};
 const KO_READY=fetch('audio/index.json').then(r=>r.ok?r.json():{}).then(j=>{KO=j||{}}).catch(()=>{});
 const VOICE_NAMES={af_heart:'Heart (woman)',af_bella:'Bella (woman)',af_nicole:'Nicole (woman, soft)',am_michael:'Michael (man)',am_fenrir:'Fenrir (man)',am_puck:'Puck (man)'};
-/* voices the user has switched on; if all of a text's voices are off, use them anyway */
 const koVoices=t=>{const all=Object.keys(KO[t]||{});const on=all.filter(v=>!(S.off||[]).includes(v));return on.length?on:all};
-/* play text with a Kokoro voice (kv, or a random one); false if there is no file for it */
-async function playKo(t,kv,rate){const m=KO[t];if(!m)return false;if(!m[kv])kv=pick(koVoices(t));await playUrl(m[kv],rate);return kv}
-/* sentences and the paragraph: Kokoro file when there is one, else the device voice */
-async function speak(t,{kv,voice,rate}={}){await KO_READY;if(KO[t])return {kv:await playKo(t,kv,rate)};await say(t,{voice,rate});return {voice}}
-
-/* play a word from a random source: a Kokoro voice, sometimes a real US speaker; device voices only as fallback */
+async function playKo(t,kv,rate){const m=KO[t];if(!m)return false;const on=koVoices(t);if(!m[kv]||!on.includes(kv))kv=pick(on);await playUrl(m[kv],rate);return kv}
+/* sentences: Kokoro file if there is one, else the device voice; the Slow/Normal setting applies here */
+async function speak(t,{kv,voice}={}){await KO_READY;const r=S.rate||1;if(KO[t])return {kv:await playKo(t,kv,r)};await say(t,{voice,rate:r});return {voice}}
+/* words: a Kokoro voice (sometimes a real US speaker); device voice only as fallback; always normal speed */
 async function playWord(w,src,{human:useHuman=true}={}){
  await KO_READY;
  const kos=koVoices(w);
  if(!src){
   const h=useHuman?await human(w):null;
   if(kos.length)src=(h&&Math.random()<1/(kos.length+1))?{h}:{kv:pick(kos)};
-  else{const n=VOICES.length||1;src=(h&&Math.random()<1/(n+1))?{h}:{v:VOICES.length?pick(VOICES):null}}
+  else src={v:VOICES.length?pick(VOICES):null};
  }
  if(src.h)await playUrl(src.h);
- else if(src.kv&&kos.length)await playKo(w,src.kv,.95);
+ else if(src.kv&&KO[w])await playKo(w,src.kv);
  else await say(w,{voice:src.v||(VOICES.length?pick(VOICES):null),rate:.95});
  return src;
 }
-function prefetch(words){words.forEach(w=>human(w))}
 
 /* ---------- recordings: memory only ---------- */
 let CLIPS=[];
 function dropClips(){CLIPS.forEach(u=>URL.revokeObjectURL(u));CLIPS=[]}
-addEventListener('pagehide',dropClips);
 let recState=null;
+function cancelRec(){const r=recState;if(!r)return;r.cancelled=true;try{r.rec.state!=='inactive'?r.rec.stop():r.stream.getTracks().forEach(t=>t.stop())}catch(e){}}
+addEventListener('pagehide',()=>{cancelRec();stopAudio();dropClips()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelRec();stopAudio()}});
 async function startRec(onDone,maxMs=12000){
+ stopAudio();
  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){alert0('Microphone blocked. Allow it in Chrome (lock icon › Permissions) and try again.');return false}
- const rec=new MediaRecorder(stream);const parts=[];
+ const rec=new MediaRecorder(stream);const parts=[];const st={rec,stream,cancelled:false};
  rec.ondataavailable=e=>e.data.size&&parts.push(e.data);
- rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());clearTimeout(recState&&recState.t);recState=null;const url=URL.createObjectURL(new Blob(parts,{type:rec.mimeType}));CLIPS.push(url);onDone(url)};
- rec.start();recState={rec,t:setTimeout(()=>rec.state!=='inactive'&&rec.stop(),maxMs)};return true;
+ rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());clearTimeout(st.t);if(recState===st)recState=null;if(st.cancelled)return;const url=URL.createObjectURL(new Blob(parts,{type:rec.mimeType}));CLIPS.push(url);onDone(url)};
+ rec.start();st.t=setTimeout(()=>rec.state!=='inactive'&&rec.stop(),maxMs);recState=st;return true;
 }
-function stopRec(){if(recState&&recState.rec.state!=='inactive')recState.rec.stop()}
 function micButton(label,onClip,max){
  const b=document.createElement('button');b.className='mic';b.textContent='● '+label;
- b.onclick=async()=>{if(recState){stopRec();return}if(await startRec(url=>{b.classList.remove('on');b.textContent='● Record again';onClip(url)},max)){b.classList.add('on');b.textContent='■ Stop'}};
+ b.onclick=async()=>{if(recState){recState.rec.state!=='inactive'&&recState.rec.stop();return}if(await startRec(url=>{b.classList.remove('on');b.textContent='● Record again';onClip(url)},max)){b.classList.add('on');b.textContent='■ Stop'}};
  return b;
 }
+const playMine=url=>url&&playUrl(url,1);
 
 /* ---------- speech check (optional, uses Google servers) ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-function listen(){return new Promise(res=>{const r=new SR();r.lang='en-US';r.maxAlternatives=5;r.interimResults=false;let done=false;r.onresult=e=>{done=true;res([...e.results[0]].map(a=>a.transcript.toLowerCase()))};r.onerror=()=>{if(!done)res(null)};r.onend=()=>{if(!done)res([])};r.start();setTimeout(()=>{try{r.stop()}catch(e){}},6000)})}
-const words=s=>s.replace(/[^a-z' ]/g,' ').split(/\s+/).filter(Boolean);
+function listen(){return new Promise(res=>{let r;try{r=new SR()}catch(e){return res(null)}r.lang='en-US';r.maxAlternatives=5;r.interimResults=false;let done=false;r.onresult=e=>{done=true;res([...e.results[0]].map(a=>a.transcript.toLowerCase()))};r.onerror=()=>{if(!done){done=true;res(null)}};r.onend=()=>{if(!done)res([])};try{r.start()}catch(e){return res(null)}setTimeout(()=>{try{r.stop()}catch(e){}},6000)})}
+const words=s=>s.toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(Boolean);
 
 /* ---------- UI helpers ---------- */
 function alert0(msg){const d=document.createElement('div');d.className='banner';d.textContent=msg;app.prepend(d);setTimeout(()=>d.remove(),6000)}
-function h(html){app.innerHTML=html;scrollTo(0,0)}
+function h(html){cancelRec();stopAudio();SCREEN++;app.innerHTML=html;scrollTo(0,0);return SCREEN}
 function steps(n){return '<div class="steps">'+[0,1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')+'</div>'}
-function speedCtl(){const w=document.createElement('div');w.className='speed';[[.75,'Slow'],[1,'Normal']].forEach(([r,l])=>{const b=document.createElement('button');b.textContent=l;if(S.rate===r)b.className='on';b.onclick=()=>{S.rate=r;save();w.querySelectorAll('button').forEach(x=>x.className='');b.className='on'};w.append(b)});return w}
+function speedCtl(){const w=document.createElement('div');w.className='speed';[[.75,'Slow'],[1,'Normal']].forEach(([r,l])=>{const b=document.createElement('button');b.textContent=l;if((S.rate||1)===r)b.className='on';b.onclick=()=>{S.rate=r;save();w.querySelectorAll('button').forEach(x=>x.className='');b.className='on'};w.append(b)});return w}
 const vlink=([t,id])=>`<a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener">${esc(t)}</a>`;
+const quit=()=>{const q=$('q');if(q)q.onclick=home};
 
 /* ---------- home ---------- */
 function home(){
- LOOP++;stopAudio();dropClips();
+ dropClips();
  const t=S.test;
  let tgt='';
- if(t){const weak=Object.entries(t.byUnit).filter(([u,v])=>v.ok<v.n).map(([u])=>UNIT_NAMES[u]);tgt=`<div class="card small"><b>Your targets from the test:</b> ${weak.length?esc(weak.join(' · ')):'none missed in listening — start with P vs B anyway and listen to your own recording.'}</div>`}
- h(`<h1>Pronounce</h1><p class="mute">American accent, 10–15 minutes a day. Hear it → say it → use it.</p>
+ if(t){const weak=Object.entries(t.byUnit).filter(([u,v])=>v.ok<v.n).map(([u])=>UNIT_NAMES[u]||u);tgt=`<div class="card small"><b>Your targets from the test:</b> ${weak.length?esc(weak.join(' · ')):'none missed in listening — start with P vs B anyway and listen to your own recording.'}</div>`}
+ const my=h(`<h1>Pronounce</h1><p class="mute">American accent, 10–15 minutes a day. Hear it → say it → use it.</p>
  <div class="banner">Your voice recordings stay in this page's memory and are deleted when you leave or close it. Nothing is saved.</div>
  ${tgt}<div id="list"></div>
  <div class="card small"><b>Voices</b><p class="mute" style="margin:4px 0 8px">Tap ▶ to hear one. Untick any voice that sounds odd; it won't be used.</p><div id="vl"></div></div>
  <div class="card small"><label class="toggle"><input type="checkbox" id="sr" ${S.sr?'checked':''} ${SR?'':'disabled'}> Rough speech check: let Chrome guess which word it heard</label>
  <p class="mute" style="margin:6px 0 0">Optional, and only a rough hint: Chrome writes down the word you most likely meant, so it can miss small sound errors or flag good attempts. Trust your ears first: compare your recording with the model. When you tap “Check”, Chrome sends that one attempt to Google's speech service to turn it into text. Recordings you play back never leave the phone.${SR?'':' (Not available in this browser.)'}</p></div>
  <p class="mute small">Lessons follow zAmericanEnglish's phonetics and accent courses, reordered for Arabic speakers. Audio: American voices made with the free Kokoro-82M model (Apache-2.0), plus US recordings from the Free Dictionary API (Wiktionary contributors, CC BY-SA) when available. Your phone's voices are used only if a file is missing.</p>`);
- document.getElementById('sr').onchange=e=>{S.sr=e.target.checked;save()};
- KO_READY.then(()=>{const vl=document.getElementById('vl');if(!vl)return;const vs=Object.keys(KO.happy||{});if(!vs.length){vl.textContent='Voice files not loaded.';return}
+ $('sr').onchange=e=>{S.sr=e.target.checked;save()};
+ KO_READY.then(()=>{if(!live(my))return;const vl=$('vl');const vs=Object.keys(KO.happy||{});if(!vs.length){vl.textContent='Voice files not loaded.';return}
   vs.forEach(v=>{const r=document.createElement('div');r.className='top';r.style.margin='4px 0';
    r.innerHTML=`<label class="toggle"><input type="checkbox" ${(S.off||[]).includes(v)?'':'checked'}> ${esc(VOICE_NAMES[v]||v)}</label>`;
-   const b=document.createElement('button');b.className='ghost';b.textContent='▶';b.onclick=()=>{stopAudio();speak('Pay attention.',{kv:v}).then(()=>{})};
-   if(!(KO['Pay attention.']||{})[v])b.onclick=()=>{stopAudio();playKo('happy',v)};
+   const b=document.createElement('button');b.className='ghost';b.textContent='▶';
+   b.onclick=()=>{const m=KO['Pay attention.']||{};playUrl(m[v]||KO.happy[v])};
    r.querySelector('input').onchange=e=>{S.off=(S.off||[]).filter(x=>x!==v);if(!e.target.checked)S.off.push(v);save()};
    r.append(b);vl.append(r)})});
- const list=document.getElementById('list');
- UNITS.forEach(u=>{const b=document.createElement('button');b.className='unit';const done=u.id==='test'?(S.test?'done':'start here'):((S.units[u.id]||{}).sessions||0)+' sessions';b.innerHTML=`<span><b>${esc(u.title)}</b><span class="mute">${esc(u.sub)}</span></span><span class="pill">${done}</span>`;b.onclick=()=>u.kind==='test'?testStart():ruleCard(u);list.append(b)});
- const soon=document.createElement('p');soon.className='mute small';soon.textContent='Next units (coming): "ay/oh" glides · word stress & schwa · F/V, S/Z · endings & clusters · American R · …';list.append(soon);
+ const list=$('list');
+ UNITS.forEach(u=>{const b=document.createElement('button');b.className='unit';const n=(S.units[u.id]||{}).sessions||0;const done=u.id==='test'?(S.test?'done':'start here'):n+(n===1?' session':' sessions');b.innerHTML=`<span><b>${esc(u.title)}</b><span class="mute">${esc(u.sub)}</span></span><span class="pill">${done}</span>`;b.onclick=()=>u.kind==='test'?testStart():ruleCard(u);list.append(b)});
+ const soon=document.createElement('p');soon.className='mute small';soon.textContent='Coming next: American R · back vowels · sentence rhythm · intonation & can/can\'t · compounds · American T · linking.';list.append(soon);
 }
 
-/* ---------- listen & choose (shared) ---------- */
+/* ---------- Hear: listen & choose ---------- */
 function lcRound(items,{title,stepN,onEnd,count}){
  const trials=[];const pool=shuffle(items);while(trials.length<count)trials.push(...shuffle(pool));trials.length=count;
  let i=0,ok=0;const log=[];
  const next=async()=>{
   if(i>=trials.length)return onEnd({ok,n:trials.length,log});
-  const set=trials[i];const target=pick(set);
-  h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">${i+1} / ${trials.length}</span></div>${steps(stepN)}
-  <h2>${esc(title)}</h2><p class="mute">Which word did you hear? Voices change on purpose.</p>
-  <div class="card"><div class="row"><button class="pri" id="again">▶ Play again</button></div><div class="opts" id="o"></div><div class="fb" id="fb"></div></div><div id="nx"></div>`);
-  document.getElementById('q').onclick=home;
-  let src=await playWord(target,null,{human:false});
-  document.getElementById('again').onclick=()=>{stopAudio();playWord(target,src)};
-  const o=document.getElementById('o');let answered=false;
-  shuffle(set).forEach(w=>{const b=document.createElement('button');b.textContent=w;b.onclick=async()=>{if(answered)return;answered=true;const right=w===target;if(right)ok++;log.push({set,target,right});b.classList.add(right?'right':'wrong');[...o.children].find(x=>x.textContent===target).classList.add('right');const fb=document.getElementById('fb');fb.className='fb '+(right?'ok':'no');fb.textContent=right?'Right. Compare them, same voice:':'It was “'+target+'”. Compare them, same voice:';
-   const cmp=src.h?null:src;
+  const it=trials[i];const pair=Array.isArray(it);
+  const target=pair?pick(it):it.play, opts=pair?shuffle(it):it.opts;
+  const q=pair?'Which word did you hear? Voices change on purpose.':it.stress?'Which syllable was the strong one?':'Which ending sound did you hear?';
+  const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">${i+1} / ${trials.length}</span></div>${steps(stepN)}
+  <h2>${esc(title)}</h2><p class="mute">${q}</p>
+  <div class="card">${pair?'':`<div class="big" style="font-size:30px">${esc(it.hint)}</div>`}<div class="row"><button class="pri" id="again">▶ Play again</button></div><div class="opts" id="o"></div><div class="fb" id="fb"></div></div><div id="nx"></div>`);
+  quit();
+  let answered=false,src=null;
+  const o=$('o');
+  if(!pair)o.style.gridTemplateColumns=`repeat(${opts.length},minmax(0,1fr))`;
+  const ai=pair?opts.indexOf(target):it.ai;
+  opts.forEach((w,k)=>{const b=document.createElement('button');b.textContent=w;b.onclick=async()=>{if(answered||!live(my))return;answered=true;const right=k===ai;if(right)ok++;log.push({set:pair?it:[it.play],target:pair?target:it.play,right});b.classList.add(right?'right':'wrong');o.children[ai].classList.add('right');const fb=$('fb');fb.className='fb '+(right?'ok':'no');
+   const nx=()=>{if(!live(my))return;const n=document.createElement('button');n.className='acc';n.style.width='100%';n.textContent='Next';n.onclick=()=>{i++;next()};$('nx').append(n)};
+   if(!pair){fb.textContent=(right?'Right: ':'It was: ')+it.show;nx();await playWord(target,src);return}
+   fb.textContent=right?'Right. Compare them, same voice:':'It was “'+target+'”. Compare them, same voice:';
+   const cmp=src&&src.h?null:src;
    const rp=document.createElement('div');rp.className='row';rp.style.marginTop='10px';
-   set.forEach(x=>{const r=document.createElement('button');r.textContent='▶ '+x;r.onclick=()=>{stopAudio();playWord(x,cmp||undefined)};rp.append(r)});
-   fb.after(rp);
-   for(const x of set){await playWord(x,cmp||undefined);await new Promise(r=>setTimeout(r,250))}
-   const n=document.createElement('button');n.className='acc';n.style.width='100%';n.textContent='Next';n.onclick=()=>{stopAudio();i++;next()};document.getElementById('nx').append(n)};o.append(b)});
+   opts.forEach(x=>{const r=document.createElement('button');r.textContent='▶ '+x;r.onclick=()=>{playWord(x,cmp||undefined)};rp.append(r)});
+   fb.after(rp);nx();
+   for(const x of opts){if(!live(my))return;await playWord(x,cmp||undefined);await wait(250)}
+  };o.append(b)});
+  src=await playWord(target,null,{human:false});
+  if(live(my))$('again').onclick=()=>{playWord(target,src)};
  };
  next();
 }
 
 /* ---------- unit session ---------- */
 function ruleCard(u){
- prefetch(u.pairs.flat().concat(u.say));
+ (u.pairs||[]).flat().concat(u.say.filter(x=>typeof x==='string')).forEach(w=>human(w));
  const st=S.units[u.id]||{sessions:0};
  h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">Session ${st.sessions+1}</span></div>${steps(0)}
  <h2>${esc(u.title)}</h2>
  <div class="card"><ul class="rule">${u.rule.map(r=>`<li>${r}</li>`).join('')}</ul><div class="ar">${u.ar}</div></div>
  <div class="card small"><b>Watch (optional):</b> ${u.videos.map(vlink).join(' · ')}</div>
  <button class="pri" id="go" style="width:100%">Start · Hear</button>`);
- document.getElementById('q').onclick=home;
- document.getElementById('go').onclick=()=>lcRound(u.pairs,{title:'Hear: '+u.title,stepN:1,count:14,onEnd:r=>sayRound(u,{lc:r})});
+ quit();
+ $('go').onclick=()=>lcRound(u.hear||u.pairs,{title:'Hear: '+u.title,stepN:1,count:14,onEnd:r=>sayRound(u,{lc:r})});
 }
 
 function sayRound(u,res){
  const items=shuffle(u.say).slice(0,8);let i=0;const sr=[];const self=[];
  const next=()=>{
   if(i>=items.length)return useRound(u,Object.assign(res,{sr,self}));
-  const w=items[i];const partner=(u.pairs.find(p=>p.includes(w))||[]).filter(x=>x!==w);
-  h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">${i+1} / ${items.length}</span></div>${steps(2)}
+  const it=items[i];const w=typeof it==='string'?it:it.t;const show=typeof it==='string'?it:it.show;
+  const partner=typeof it==='string'?((u.pairs||[]).find(p=>p.includes(w))||[]).filter(x=>x!==w):[];
+  const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">${i+1} / ${items.length}</span></div>${steps(2)}
   <h2>Say it</h2><p class="mute">Listen, record yourself, then compare. Check: ${esc(u.check)}</p>
-  <div class="card"><div class="big">${esc(w)}</div>${partner.length?`<p class="mute" style="text-align:center;margin:0">not “${esc(partner.join('” / “'))}”</p>`:''}
+  <div class="card"><div class="big" style="${show.length>12?'font-size:32px':''}">${esc(show)}</div>${partner.length?`<p class="mute" style="text-align:center;margin:0">not “${esc(partner.join('” / “'))}”</p>`:''}
   <div class="row" style="margin-top:12px"><button class="pri" id="model">▶ Model</button><button id="mine" disabled>▶ Me</button><button id="ab" disabled>▶ Both</button></div>
   <div id="mic" style="margin-top:10px"></div><div id="chk" style="margin-top:10px"></div><div class="fb" id="fb"></div></div>
   <div id="rate" class="row"></div>`);
-  document.getElementById('q').onclick=home;
+  quit();
   let src=null,clip=null;
   const model=async()=>{src=await playWord(w,src||undefined)};
-  document.getElementById('model').onclick=model;model();
-  document.getElementById('mic').append(micButton('Record',url=>{clip=url;['mine','ab'].forEach(id=>document.getElementById(id).disabled=false);playUrl(url);showRate()},4000));
-  document.getElementById('mine').onclick=()=>clip&&playUrl(clip);
-  document.getElementById('ab').onclick=async()=>{await model();clip&&await playUrl(clip)};
-  if(S.sr&&SR){const c=document.createElement('button');c.className='ghost';c.style.width='100%';c.textContent='Rough check: what did Chrome hear?';c.onclick=async()=>{const fb=document.getElementById('fb');fb.className='fb';fb.textContent='Listening… say “'+w+'”';const alts=await listen();if(alts===null){fb.className='fb no';fb.textContent='Speech check unavailable right now.';return}
-   const first=words(alts[0]||'');const any=alts.flatMap(words);
-   const hit=first.includes(w),heardP=partner.find(p=>first.includes(p));
+  $('model').onclick=model;model();
+  $('mic').append(micButton('Record',url=>{if(!live(my))return;clip=url;['mine','ab'].forEach(id=>$(id).disabled=false);playMine(url);showRate()},4000));
+  $('mine').onclick=()=>playMine(clip);
+  $('ab').onclick=async()=>{await model();if(live(my)&&clip){await wait(250);await playMine(clip)}};
+  if(S.sr&&SR){const c=document.createElement('button');c.className='ghost';c.style.width='100%';c.textContent='Rough check: what did Chrome hear?';c.onclick=async()=>{cancelRec();stopAudio();const fb=$('fb');fb.className='fb';fb.textContent='Listening… say “'+w+'”';const alts=await listen();if(!live(my))return;if(alts===null){fb.className='fb no';fb.textContent='Speech check unavailable right now.';return}
+   const target=words(w),first=words(alts[0]||''),any=alts.flatMap(words);
+   const hit=target.every(x=>first.includes(x)),heardP=partner.find(p=>first.includes(p));
    sr.push({w,hit});
    fb.className='fb '+(hit?'ok':'no');
-   fb.textContent=hit?'Understood: “'+w+'”.':heardP?'Heard “'+heardP+'” — '+u.check:(any.includes(w)?'Close: “'+w+'” was its 2nd guess. Heard “'+(alts[0]||'…')+'”.':'Heard “'+(alts[0]||'nothing')+'”. Try again.');showRate()};
-   document.getElementById('chk').append(c)}
-  function showRate(){const r=document.getElementById('rate');if(r.children.length)return;[['Good','good'],['Close','close'],['Off','off']].forEach(([l,k])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{self.push({w,k});i++;next()};r.append(b)});const p=document.createElement('p');p.className='mute small';p.style.width='100%';p.style.margin='4px 0 0';p.textContent='How close was your recording to the model?';r.prepend(p)}
+   fb.textContent=hit?'Understood: “'+w+'”.':heardP?'Heard “'+heardP+'” — '+u.check:(target.every(x=>any.includes(x))?'Close: “'+w+'” was a later guess. Heard “'+(alts[0]||'…')+'”.':'Heard “'+(alts[0]||'nothing')+'”. Try again.');showRate()};
+   $('chk').append(c)}
+  function showRate(){const r=$('rate');if(!r||r.children.length)return;[['Good','good'],['Close','close'],['Off','off']].forEach(([l,k])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{self.push({w,k});i++;next()};r.append(b)});const p=document.createElement('p');p.className='mute small';p.style.width='100%';p.style.margin='4px 0 0';p.textContent='How close was your recording to the model?';r.prepend(p)}
  };
  next();
 }
 
-let LOOP=0;
 function useRound(u,res){
  let i=0;const items=u.use;
  const next=()=>{
   if(i>=items.length)return done(u,res);
   const s=items[i];
-  h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">${i+1} / ${items.length}</span></div>${steps(3)}
+  const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">${i+1} / ${items.length}</span></div>${steps(3)}
   <h2>Use it: shadow</h2><p class="mute">Play on loop and speak along just behind the voice, 3–5 times. Then record one take.</p>
   <div class="card"><p style="font-size:22px;font-weight:600;margin:0 0 12px">${esc(s)}</p>
   <div class="top" style="margin-bottom:10px"><span class="mute small">Speed</span><span id="sp"></span></div>
   <div class="row"><button class="pri" id="loop">↻ Loop ×4</button><button id="once">▶ Once</button></div>
   <div id="mic" style="margin-top:10px"></div><div class="row" style="margin-top:10px"><button id="mine" disabled>▶ Me</button><button id="ab" disabled>▶ Model, then me</button></div></div>
   <button class="acc" id="nx" style="width:100%">${i<items.length-1?'Next sentence':'Finish'}</button>`);
-  document.getElementById('sp').append(speedCtl());
-  document.getElementById('q').onclick=home;
-  const v=VOICES.length?pick(VOICES):null;const kos=koVoices(s);const kv=kos.length?pick(kos):null;let clip=null;LOOP++;
-  document.getElementById('once').onclick=()=>{LOOP++;stopAudio();speak(s,{kv,voice:v})};
-  document.getElementById('loop').onclick=async()=>{stopAudio();const id=++LOOP;for(let k=0;k<4&&LOOP===id;k++){await speak(s,{kv,voice:v});await new Promise(r=>setTimeout(r,700))}};
-  document.getElementById('mic').append(micButton('Record one take',url=>{clip=url;['mine','ab'].forEach(id=>document.getElementById(id).disabled=false);playUrl(url)},9000));
-  document.getElementById('mine').onclick=()=>clip&&playUrl(clip);
-  document.getElementById('ab').onclick=async()=>{LOOP++;stopAudio();await speak(s,{kv,voice:v});clip&&await playUrl(clip)};
-  document.getElementById('nx').onclick=()=>{LOOP++;stopAudio();i++;next()};
+  $('sp').append(speedCtl());
+  quit();
+  const v=VOICES.length?pick(VOICES):null;let kv=null,clip=null,run=0;
+  KO_READY.then(()=>{const kos=koVoices(s);kv=kos.length?pick(kos):null});
+  $('once').onclick=()=>{run++;speak(s,{kv,voice:v})};
+  $('loop').onclick=async()=>{const id=++run;for(let k=0;k<4;k++){if(id!==run||!live(my))return;await speak(s,{kv,voice:v});if(id!==run||!live(my))return;await wait(700)}};
+  $('mic').append(micButton('Record one take',url=>{if(!live(my))return;run++;clip=url;['mine','ab'].forEach(id=>$(id).disabled=false);playMine(url)},9000));
+  $('mine').onclick=()=>{run++;playMine(clip)};
+  $('ab').onclick=async()=>{const id=++run;await speak(s,{kv,voice:v});if(id===run&&live(my)&&clip){await wait(300);await playMine(clip)}};
+  $('nx').onclick=()=>{i++;next()};
  };
  next();
 }
@@ -317,39 +368,40 @@ function done(u,res){
  <div class="banner">Your recordings from this session have been deleted.</div>
  <p class="mute small">Gains from this kind of practice usually show after about 5 weeks of steady use. Short daily sessions are enough.</p>
  <button class="pri" style="width:100%" id="h">Home</button>`);
- document.getElementById('h').onclick=home;
+ $('h').onclick=home;
 }
 
 /* ---------- placement test ---------- */
 function testStart(){
- prefetch(TEST_PAIRS.flat());
+ TEST_PAIRS.flat().forEach(w=>human(w));
  h(`<div class="top"><button class="ghost" id="q">✕</button></div><h2>Placement test</h2>
  <div class="card"><p><b>1. Listen (2 min).</b> 12 word pairs. Pick the word you hear.</p><p><b>2. Read aloud (1 min).</b> Record a short paragraph and listen to yourself.</p><p class="mute small" style="margin:0">Use earbuds if you can. The result picks your first targets.</p></div>
  <button class="pri" id="go" style="width:100%">Start</button>`);
- document.getElementById('q').onclick=home;
- document.getElementById('go').onclick=()=>lcRound(TEST_PAIRS.map(p=>p),{title:'Placement: listen',stepN:1,count:TEST_PAIRS.length,onEnd:r=>testRead(r)});
+ quit();
+ $('go').onclick=()=>lcRound(TEST_PAIRS,{title:'Placement: listen',stepN:1,count:TEST_PAIRS.length,onEnd:r=>testRead(r)});
 }
 function testRead(r){
- h(`${steps(2)}<h2>Read aloud</h2><p class="mute">Record yourself reading this once, at your normal speed. Then listen.</p>
+ const my=h(`<div class="top"><button class="ghost" id="q">✕</button></div>${steps(2)}<h2>Read aloud</h2><p class="mute">Record yourself reading this once, at your normal speed. Then listen.</p>
  <div class="card"><p style="font-size:19px">${esc(PARAGRAPH)}</p><div id="mic"></div><div class="row" style="margin-top:10px"><button id="mine" disabled>▶ Listen to me</button><button id="model">▶ Model voice</button></div></div>
  <div class="card small"><b>While you listen, notice:</b> P vs B in <i>Please, peas, brother Bob</i>? Vowels in <i>things, six, fresh, slabs</i>? Do <i>Stella, snack, store, spoons</i> start without an extra vowel?</div>
  <button class="acc" id="fin" style="width:100%">See my targets</button>`);
+ quit();
  let clip=null;
- document.getElementById('mic').append(micButton('Record',url=>{clip=url;document.getElementById('mine').disabled=false;playUrl(url)},40000));
- document.getElementById('mine').onclick=()=>clip&&playUrl(clip);
- document.getElementById('model').onclick=()=>{stopAudio();speak(PARAGRAPH,{rate:.95})};
- document.getElementById('fin').onclick=()=>{stopAudio();
+ $('mic').append(micButton('Record',url=>{if(!live(my))return;clip=url;$('mine').disabled=false;playMine(url)},40000));
+ $('mine').onclick=()=>playMine(clip);
+ $('model').onclick=()=>speak(PARAGRAPH);
+ $('fin').onclick=()=>{
   const byUnit={};r.log.forEach(x=>{const u=TEST_MAP[x.set[0]]||'u2';byUnit[u]=byUnit[u]||{ok:0,n:0};byUnit[u].n++;if(x.right)byUnit[u].ok++});
-  S.test={d:new Date().toLocaleDateString(),score:r.ok+'/'+r.n,byUnit};save();dropClips();
-  const rows=Object.entries(byUnit).map(([u,v])=>`<div class="res"><span>${esc(UNIT_NAMES[u])}</span><b>${v.ok}/${v.n}</b></div>`).join('');
+  S.test={d:new Date().toLocaleDateString(),score:r.ok+'/'+r.n,byUnit};save();
+  const rows=Object.entries(byUnit).map(([u,v])=>`<div class="res"><span>${esc(UNIT_NAMES[u]||u)}</span><b>${v.ok}/${v.n}</b></div>`).join('');
   h(`<h2>Your results</h2><div class="card">${rows}</div>
-  <p class="mute small">Listening is only half. Your recording showed the other half: whatever you noticed in it counts as a target too. Start with P vs B, then the short vowels.</p>
+  <p class="mute small">Listening is only half. Your recording showed the other half: whatever you noticed in it counts as a target too. Start with your weakest unit; word stress and endings are worth doing for everyone.</p>
   <div class="banner">Your recording has been deleted.</div><button class="pri" id="h" style="width:100%">Home</button>`);
-  document.getElementById('h').onclick=home};
+  dropClips();
+  $('h').onclick=home};
 }
 
 home();
-if('serviceWorker' in navigator){} /* no offline cache yet: nothing is stored besides progress */
 }
 </script>
 </body>
