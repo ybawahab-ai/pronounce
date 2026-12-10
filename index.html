@@ -119,11 +119,31 @@ async function human(w){
  try{const r=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(w));if(r.ok){const j=await r.json();for(const e of j)for(const p of (e.phonetics||[])){if(p.audio&&/-us\.mp3$/i.test(p.audio)){url=p.audio.startsWith('//')?'https:'+p.audio:p.audio;break}}}}catch(e){}
  HUMAN.set(w,url);return url;
 }
-function playUrl(url){return new Promise(res=>{const a=new Audio(url);a.playbackRate=S.rate;a.onended=a.onerror=()=>res();a.play().catch(()=>res())})}
-/* play a word from a random source: real US speaker when available, else a random US voice */
+let CUR=null;
+function stopAudio(){if(CUR){CUR.pause();CUR.onended&&CUR.onended()}CUR=null;if('speechSynthesis' in window)speechSynthesis.cancel()}
+function playUrl(url,rate){return new Promise(res=>{const a=new Audio(url);CUR=a;a.playbackRate=(rate||1)*S.rate;a.onended=a.onerror=()=>{if(CUR===a)CUR=null;res()};a.play().catch(()=>res())})}
+
+/* pre-made Kokoro voices (Kokoro-82M, Apache-2.0): audio/index.json maps text -> {voice: file} */
+let KO={};
+const KO_READY=fetch('audio/index.json').then(r=>r.ok?r.json():{}).then(j=>{KO=j||{}}).catch(()=>{});
+const koVoices=t=>Object.keys(KO[t]||{});
+/* play text with a Kokoro voice (kv, or a random one); false if there is no file for it */
+async function playKo(t,kv,rate){const m=KO[t];if(!m)return false;if(!m[kv])kv=pick(Object.keys(m));await playUrl(m[kv],rate);return kv}
+/* sentences and the paragraph: Kokoro file when there is one, else the device voice */
+async function speak(t,{kv,voice,rate}={}){await KO_READY;if(KO[t])return {kv:await playKo(t,kv,rate)};await say(t,{voice,rate});return {voice}}
+
+/* play a word from a random source: a Kokoro voice, sometimes a real US speaker; device voices only as fallback */
 async function playWord(w,src){
- if(!src){const h=await human(w);const n=VOICES.length||1;src=(h&&Math.random()<1/(n+1))?{h}:{v:VOICES.length?pick(VOICES):null}}
- if(src.h)await playUrl(src.h);else await say(w,{voice:src.v,rate:.95});
+ await KO_READY;
+ const kos=koVoices(w);
+ if(!src){
+  const h=await human(w);
+  if(kos.length)src=(h&&Math.random()<1/(kos.length+1))?{h}:{kv:pick(kos)};
+  else{const n=VOICES.length||1;src=(h&&Math.random()<1/(n+1))?{h}:{v:VOICES.length?pick(VOICES):null}}
+ }
+ if(src.h)await playUrl(src.h);
+ else if(src.kv&&kos.length)await playKo(w,src.kv,.95);
+ else await say(w,{voice:src.v||(VOICES.length?pick(VOICES):null),rate:.95});
  return src;
 }
 function prefetch(words){words.forEach(w=>human(w))}
@@ -161,7 +181,7 @@ const vlink=([t,id])=>`<a href="https://www.youtube.com/watch?v=${id}" target="_
 
 /* ---------- home ---------- */
 function home(){
- dropClips();
+ LOOP++;stopAudio();dropClips();
  const t=S.test;
  let tgt='';
  if(t){const weak=Object.entries(t.byUnit).filter(([u,v])=>v.ok<v.n).map(([u])=>UNIT_NAMES[u]);tgt=`<div class="card small"><b>Your targets from the test:</b> ${weak.length?esc(weak.join(' · ')):'none missed in listening — start with P vs B anyway and listen to your own recording.'}</div>`}
@@ -170,7 +190,7 @@ function home(){
  ${tgt}<div id="list"></div>
  <div class="card small"><label class="toggle"><input type="checkbox" id="sr" ${S.sr?'checked':''} ${SR?'':'disabled'}> Speech check: let Chrome tell me which word it heard</label>
  <p class="mute" style="margin:6px 0 0">Optional. When you tap “Check”, Chrome sends that one attempt to Google's speech service to turn it into text. Recordings you play back never leave the phone.${SR?'':' (Not available in this browser.)'}</p></div>
- <p class="mute small">Lessons follow zAmericanEnglish's phonetics and accent courses, reordered for Arabic speakers. Word audio: US recordings from the Free Dictionary API (Wiktionary contributors, CC BY-SA) when available, otherwise your phone's US voices.</p>`);
+ <p class="mute small">Lessons follow zAmericanEnglish's phonetics and accent courses, reordered for Arabic speakers. Audio: American voices made with the free Kokoro-82M model (Apache-2.0), plus US recordings from the Free Dictionary API (Wiktionary contributors, CC BY-SA) when available. Your phone's voices are used only if a file is missing.</p>`);
  document.getElementById('sr').onchange=e=>{S.sr=e.target.checked;save()};
  const list=document.getElementById('list');
  UNITS.forEach(u=>{const b=document.createElement('button');b.className='unit';const done=u.id==='test'?(S.test?'done':'start here'):((S.units[u.id]||{}).sessions||0)+' sessions';b.innerHTML=`<span><b>${esc(u.title)}</b><span class="mute">${esc(u.sub)}</span></span><span class="pill">${done}</span>`;b.onclick=()=>u.kind==='test'?testStart():ruleCard(u);list.append(b)});
@@ -193,7 +213,7 @@ function lcRound(items,{title,stepN,onEnd,count}){
   const o=document.getElementById('o');let answered=false;
   shuffle(set).forEach(w=>{const b=document.createElement('button');b.textContent=w;b.onclick=async()=>{if(answered)return;answered=true;const right=w===target;if(right)ok++;log.push({set,target,right});b.classList.add(right?'right':'wrong');[...o.children].find(x=>x.textContent===target).classList.add('right');const fb=document.getElementById('fb');fb.className='fb '+(right?'ok':'no');fb.textContent=right?'Right.':'It was “'+target+'”. Listen to both:';
    for(const x of set){await playWord(x,src.h?null:src)}
-   const n=document.createElement('button');n.className='acc';n.style.width='100%';n.textContent='Next';n.onclick=()=>{i++;next()};document.getElementById('nx').append(n)};o.append(b)});
+   const n=document.createElement('button');n.className='acc';n.style.width='100%';n.textContent='Next';n.onclick=()=>{stopAudio();i++;next()};document.getElementById('nx').append(n)};o.append(b)});
  };
  next();
 }
@@ -241,6 +261,7 @@ function sayRound(u,res){
  next();
 }
 
+let LOOP=0;
 function useRound(u,res){
  let i=0;const items=u.use;
  const next=()=>{
@@ -255,13 +276,13 @@ function useRound(u,res){
   <button class="acc" id="nx" style="width:100%">${i<items.length-1?'Next sentence':'Finish'}</button>`);
   document.getElementById('sp').append(speedCtl());
   document.getElementById('q').onclick=home;
-  const v=VOICES.length?pick(VOICES):null;let clip=null;
-  document.getElementById('once').onclick=()=>say(s,{voice:v});
-  document.getElementById('loop').onclick=async()=>{for(let k=0;k<4;k++){await say(s,{voice:v});await new Promise(r=>setTimeout(r,700))}};
+  const v=VOICES.length?pick(VOICES):null;const kos=koVoices(s);const kv=kos.length?pick(kos):null;let clip=null;LOOP++;
+  document.getElementById('once').onclick=()=>{LOOP++;stopAudio();speak(s,{kv,voice:v})};
+  document.getElementById('loop').onclick=async()=>{stopAudio();const id=++LOOP;for(let k=0;k<4&&LOOP===id;k++){await speak(s,{kv,voice:v});await new Promise(r=>setTimeout(r,700))}};
   document.getElementById('mic').append(micButton('Record one take',url=>{clip=url;['mine','ab'].forEach(id=>document.getElementById(id).disabled=false);playUrl(url)},9000));
   document.getElementById('mine').onclick=()=>clip&&playUrl(clip);
-  document.getElementById('ab').onclick=async()=>{await say(s,{voice:v});clip&&await playUrl(clip)};
-  document.getElementById('nx').onclick=()=>{speechSynthesis.cancel();i++;next()};
+  document.getElementById('ab').onclick=async()=>{LOOP++;stopAudio();await speak(s,{kv,voice:v});clip&&await playUrl(clip)};
+  document.getElementById('nx').onclick=()=>{LOOP++;stopAudio();i++;next()};
  };
  next();
 }
@@ -302,8 +323,8 @@ function testRead(r){
  let clip=null;
  document.getElementById('mic').append(micButton('Record',url=>{clip=url;document.getElementById('mine').disabled=false;playUrl(url)},40000));
  document.getElementById('mine').onclick=()=>clip&&playUrl(clip);
- document.getElementById('model').onclick=()=>say(PARAGRAPH,{rate:.95});
- document.getElementById('fin').onclick=()=>{speechSynthesis.cancel();
+ document.getElementById('model').onclick=()=>{stopAudio();speak(PARAGRAPH,{rate:.95})};
+ document.getElementById('fin').onclick=()=>{stopAudio();
   const byUnit={};r.log.forEach(x=>{const u=TEST_MAP[x.set[0]]||'u2';byUnit[u]=byUnit[u]||{ok:0,n:0};byUnit[u].n++;if(x.right)byUnit[u].ok++});
   S.test={d:new Date().toLocaleDateString(),score:r.ok+'/'+r.n,byUnit};save();dropClips();
   const rows=Object.entries(byUnit).map(([u,v])=>`<div class="res"><span>${esc(UNIT_NAMES[u])}</span><b>${v.ok}/${v.n}</b></div>`).join('');
