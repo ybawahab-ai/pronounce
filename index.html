@@ -62,6 +62,15 @@ ul.rule li{margin:4px 0}
 .speed button.on{background:var(--ink);color:var(--bg)}
 .toggle{display:flex;align-items:center;gap:10px;font-size:15px}
 .toggle input{width:22px;height:22px}
+details.card>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:32px}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:'+';font-size:22px;color:var(--mute)}
+details.card[open]>summary::after{content:'–'}
+.next{display:block;width:100%;text-align:left;white-space:normal;padding:16px 18px;border-radius:18px;margin:14px 0}
+.next small{display:block;font-weight:400;font-size:14px;opacity:.85}
+.next b{display:block;font-size:21px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chips button{min-height:40px;padding:6px 12px;font-size:15px;white-space:normal;text-align:left}
 </style>
 </head>
 <body>
@@ -320,37 +329,54 @@ let CLIPS=[];
 function dropClips(){CLIPS.forEach(u=>URL.revokeObjectURL(u));CLIPS=[]}
 let recState=null;
 function cancelRec(){const r=recState;if(!r)return;r.cancelled=true;try{r.rec.state!=='inactive'?r.rec.stop():r.stream.getTracks().forEach(t=>t.stop())}catch(e){}}
-addEventListener('pagehide',()=>{cancelRec();stopAudio();dropClips()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelRec();stopAudio()}});
-async function startRec(onDone,maxMs=12000){
+addEventListener('pagehide',()=>{cancelRec();typeof stopListen==='function'&&stopListen();stopAudio();dropClips()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelRec();typeof stopListen==='function'&&stopListen();stopAudio()}});
+async function startRec(onDone,maxMs=12000,onCancel){
  stopAudio();
  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){alert0('Microphone blocked. Allow it in Chrome (lock icon › Permissions) and try again.');return false}
- const rec=new MediaRecorder(stream);const parts=[];const st={rec,stream,cancelled:false};
+ const rec=new MediaRecorder(stream);const parts=[];const st={rec,stream,cancelled:false,onCancel};
  rec.ondataavailable=e=>e.data.size&&parts.push(e.data);
- rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());clearTimeout(st.t);if(recState===st)recState=null;if(st.cancelled)return;const url=URL.createObjectURL(new Blob(parts,{type:rec.mimeType}));CLIPS.push(url);onDone(url)};
+ rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());clearTimeout(st.t);if(recState===st)recState=null;if(st.cancelled){st.onCancel&&st.onCancel();return}const url=URL.createObjectURL(new Blob(parts,{type:rec.mimeType}));CLIPS.push(url);onDone(url)};
  rec.start();st.t=setTimeout(()=>rec.state!=='inactive'&&rec.stop(),maxMs);recState=st;return true;
 }
 function micButton(label,onClip,max){
  const b=document.createElement('button');b.className='mic';b.textContent='● '+label;
- b.onclick=async()=>{if(recState){recState.rec.state!=='inactive'&&recState.rec.stop();return}if(await startRec(url=>{b.classList.remove('on');b.textContent='● Record again';onClip(url)},max)){b.classList.add('on');b.textContent='■ Stop'}};
+ b.onclick=async()=>{if(recState){recState.rec.state!=='inactive'&&recState.rec.stop();return}if(await startRec(url=>{b.classList.remove('on');b.textContent='● Record again';onClip(url)},max,()=>{b.classList.remove('on');b.textContent='● '+label})){b.classList.add('on');b.textContent='■ Stop'}};
  return b;
 }
 const playMine=url=>url&&playUrl(url,1);
 
 /* ---------- speech check (optional, uses Google servers) ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-function listen(){return new Promise(res=>{let r;try{r=new SR()}catch(e){return res(null)}r.lang='en-US';r.maxAlternatives=5;r.interimResults=false;let done=false;r.onresult=e=>{done=true;res([...e.results[0]].map(a=>a.transcript.toLowerCase()))};r.onerror=()=>{if(!done){done=true;res(null)}};r.onend=()=>{if(!done)res([])};try{r.start()}catch(e){return res(null)}setTimeout(()=>{try{r.stop()}catch(e){}},6000)})}
+let SRCUR=null;
+function stopListen(){const r=SRCUR;SRCUR=null;if(r)try{r.abort()}catch(e){}}
+function listen(){return new Promise(res=>{stopListen();let r;try{r=new SR()}catch(e){return res(null)}SRCUR=r;r.lang='en-US';r.maxAlternatives=5;r.interimResults=false;let done=false;r.onresult=e=>{done=true;res([...e.results[0]].map(a=>a.transcript.toLowerCase()))};r.onerror=()=>{if(!done){done=true;res(null)}};r.onend=()=>{if(!done)res([])};try{r.start()}catch(e){return res(null)}setTimeout(()=>{try{r.stop()}catch(e){}},6000)})}
 const words=s=>s.toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(Boolean);
 
 /* ---------- UI helpers ---------- */
 function alert0(msg){const d=document.createElement('div');d.className='banner';d.textContent=msg;app.prepend(d);setTimeout(()=>d.remove(),6000)}
-function h(html){cancelRec();stopAudio();SCREEN++;app.innerHTML=html;scrollTo(0,0);return SCREEN}
+function h(html){cancelRec();stopListen();stopAudio();SCREEN++;app.innerHTML=html;scrollTo(0,0);return SCREEN}
 function steps(n){return '<div class="steps">'+[0,1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')+'</div>'}
 function speedCtl(){const w=document.createElement('div');w.className='speed';[[.75,'Slow'],[1,'Normal']].forEach(([r,l])=>{const b=document.createElement('button');b.textContent=l;if((S.rate||1)===r)b.className='on';b.onclick=()=>{S.rate=r;save();w.querySelectorAll('button').forEach(x=>x.className='');b.className='on'};w.append(b)});return w}
 const vlink=([t,id])=>`<a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener">${esc(t)}</a>`;
 const quit=()=>{const q=$('q');if(q)q.onclick=home};
 
 /* ---------- home ---------- */
+const lastPct=id=>{const h=((S.units[id]||{}).hist||[]).slice(-1)[0];if(!h||!h.lc)return null;const [a,b]=h.lc.split('/').map(Number);return b?Math.round(100*a/b):null};
+/* what to practise next: the test first, then units the test flagged, then new units in order, then the weakest recent score */
+function nextUp(){
+ if(!S.test)return {u:UNITS[0],why:'Start here: 3 minutes to find your targets'};
+ const units=UNITS.filter(u=>!u.kind),n=u=>(S.units[u.id]||{}).sessions||0;
+ const weak=Object.entries(S.test.byUnit||{}).filter(([,v])=>v.ok<v.n).map(([id])=>id);
+ const flagged=units.find(u=>weak.includes(u.id)&&n(u)<3);
+ if(flagged)return {u:flagged,why:'Your placement test flagged this one'};
+ const fresh=units.find(u=>n(u)===0);
+ if(fresh)return {u:fresh,why:'Next new unit'};
+ const scored=units.map(u=>[u,lastPct(u.id)]).filter(([,p])=>p!==null).sort((a,b)=>a[1]-b[1]);
+ if(scored.length&&scored[0][1]<90)return {u:scored[0][0],why:'Lowest recent listening score: '+scored[0][1]+'%'};
+ const least=units.slice().sort((a,b)=>n(a)-n(b))[0];
+ return {u:least,why:'Practised least so far'};
+}
 function home(){
  dropClips();
  const t=S.test;
@@ -358,10 +384,9 @@ function home(){
  if(t){const weak=Object.entries(t.byUnit).filter(([u,v])=>v.ok<v.n).map(([u])=>UNIT_NAMES[u]||u);tgt=`<div class="card small"><b>Your targets from the test:</b> ${weak.length?esc(weak.join(' · ')):'none missed in listening — start with P vs B anyway and listen to your own recording.'}</div>`}
  const my=h(`<h1>Pronounce</h1><p class="mute">American accent, 10–15 minutes a day. Hear it → say it → use it.</p>
  <div class="banner">Your voice recordings stay in this page's memory and are deleted when you leave or close it. Nothing is saved.</div>
- ${tgt}<div id="list"></div>
- <div class="card small"><b>Voices</b><p class="mute" style="margin:4px 0 8px">Tap ▶ to hear one. Untick any voice that sounds odd; it won't be used.</p><div id="vl"></div></div>
- <div class="card small"><label class="toggle"><input type="checkbox" id="sr" ${S.sr?'checked':''} ${SR?'':'disabled'}> Rough speech check: let Chrome guess which word it heard</label>
- <p class="mute" style="margin:6px 0 0">Optional, and only a rough hint: Chrome writes down the word you most likely meant, so it can miss small sound errors or flag good attempts. Trust your ears first: compare your recording with the model. When you tap “Check”, Chrome sends that one attempt to Google's speech service to turn it into text. Recordings you play back never leave the phone.${SR?'':' (Not available in this browser.)'}</p></div>
+ ${tgt}<div id="nextup"></div><div id="list"></div>
+ <details class="card small"><summary>Settings: voices and speech check</summary><p style="margin:10px 0 4px"><b>Voices</b></p><p class="mute" style="margin:0 0 8px">Tap ▶ to hear one. Untick any voice that sounds odd; it won't be used.</p><div id="vl"></div><hr style="border:0;border-top:1px solid var(--line);margin:12px 0"><label class="toggle"><input type="checkbox" id="sr" ${S.sr?'checked':''} ${SR?'':'disabled'}> Rough speech check: let Chrome guess which word it heard</label>
+ <p class="mute" style="margin:6px 0 0">Optional, and only a rough hint: Chrome writes down the word you most likely meant, so it can miss small sound errors or flag good attempts. Trust your ears first: compare your recording with the model. When you tap “Check”, Chrome sends that one attempt to Google's speech service to turn it into text. Recordings you play back never leave the phone.${SR?'':' (Not available in this browser.)'}</p></details>
  <p class="mute small">Lessons follow zAmericanEnglish's phonetics and accent courses, reordered for Arabic speakers. Audio: American voices made with the free Kokoro-82M model (Apache-2.0), plus US recordings from the Free Dictionary API (Wiktionary contributors, CC BY-SA) when available. Your phone's voices are used only if a file is missing.</p>`);
  $('sr').onchange=e=>{S.sr=e.target.checked;save()};
  KO_READY.then(()=>{if(!live(my))return;const vl=$('vl');const vs=Object.keys(KO.happy||{});if(!vs.length){vl.textContent='Voice files not loaded.';return}
@@ -371,8 +396,11 @@ function home(){
    b.onclick=()=>{const m=KO['Pay attention.']||{};playUrl(m[v]||KO.happy[v])};
    r.querySelector('input').onchange=e=>{S.off=(S.off||[]).filter(x=>x!==v);if(!e.target.checked)S.off.push(v);save()};
    r.append(b);vl.append(r)})});
+ const nu=nextUp(),nb=document.createElement('button');nb.className='acc next';
+ nb.innerHTML=`<small>Next up</small><b>${esc(nu.u.title)}</b><small>${esc(nu.why)}</small>`;
+ nb.onclick=()=>nu.u.kind==='test'?testStart():ruleCard(nu.u);$('nextup').append(nb);
  const list=$('list');
- UNITS.forEach(u=>{const b=document.createElement('button');b.className='unit';const n=(S.units[u.id]||{}).sessions||0;const done=u.id==='test'?(S.test?'done':'start here'):n+(n===1?' session':' sessions');b.innerHTML=`<span><b>${esc(u.title)}</b><span class="mute">${esc(u.sub)}</span></span><span class="pill">${done}</span>`;b.onclick=()=>u.kind==='test'?testStart():ruleCard(u);list.append(b)});
+ UNITS.forEach(u=>{const b=document.createElement('button');b.className='unit';const n=(S.units[u.id]||{}).sessions||0;const pc=lastPct(u.id);const done=u.id==='test'?(S.test?'done '+S.test.score:'start here'):n?n+(n===1?' session':' sessions')+(pc!==null?' · '+pc+'%':''):'new';b.innerHTML=`<span><b>${esc(u.title)}</b><span class="mute">${esc(u.sub)}</span></span><span class="pill">${done}</span>`;b.onclick=()=>u.kind==='test'?testStart():ruleCard(u);list.append(b)});
  const soon=document.createElement('p');soon.className='mute small';soon.textContent='Repeat your weakest units: about 5 weeks of steady practice is when gains usually show.';list.append(soon);
 }
 
@@ -395,19 +423,21 @@ function lcRound(items,{title,stepN,onEnd,count}){
   if(opts.some(x=>x.length>10)||opts.length>4)o.classList.add('wd');
   if(!pair&&it.word)o.classList.add('wd');
   const ai=pair?opts.indexOf(target):it.ai;
-  opts.forEach((w,k)=>{const b=document.createElement('button');b.textContent=w;b.onclick=async()=>{if(answered||!live(my))return;answered=true;const right=k===ai;if(right)ok++;log.push({set:pair?it:[it.play||it.show],target:pair?target:(it.play||it.show),right});b.classList.add(right?'right':'wrong');o.children[ai].classList.add('right');const fb=$('fb');fb.className='fb '+(right?'ok':'no');
+  opts.forEach((w,k)=>{const b=document.createElement('button');b.textContent=w;b.onclick=async()=>{if(answered||!live(my))return;answered=true;const right=k===ai;if(right)ok++;log.push({set:pair?it:[it.play||it.show],target:pair?target:(it.play||it.show),right,noaudio:!pair&&!!it.noaudio});b.classList.add(right?'right':'wrong');o.children[ai].classList.add('right');const fb=$('fb');fb.className='fb '+(right?'ok':'no');
    const nx=()=>{if(!live(my))return;const n=document.createElement('button');n.className='acc';n.style.width='100%';n.textContent='Next';n.onclick=()=>{i++;next()};$('nx').append(n)};
    if(!pair){fb.textContent=(right?'Right: ':'It was: ')+it.show;nx();if(!it.noaudio)await playWord(target,src);return}
    fb.textContent=right?'Right. Compare them, same voice:':'It was “'+target+'”. Compare them, same voice:';
-   const cmp=src&&src.h?null:src;
+   const cmp=src&&src.h?null:src;let auto=true;
    const rp=document.createElement('div');rp.className='row';rp.style.marginTop='10px';
-   opts.forEach(x=>{const r=document.createElement('button');r.textContent='▶ '+x;if(x.length>8){r.style.whiteSpace='normal';r.style.fontSize='15px'}r.onclick=()=>{playWord(x,cmp||undefined)};rp.append(r)});
+   opts.forEach(x=>{const r=document.createElement('button');r.textContent='▶ '+x;if(x.length>8){r.style.whiteSpace='normal';r.style.fontSize='15px'}r.onclick=()=>{auto=false;playWord(x,cmp||undefined)};rp.append(r)});
    fb.after(rp);nx();
-   for(const x of opts){if(!live(my))return;await playWord(x,cmp||undefined);await wait(250)}
+   for(const x of opts){if(!live(my)||!auto)return;await playWord(x,cmp||undefined);if(!auto)return;await wait(250)}
   };o.append(b)});
   if(!pair&&it.noaudio)return;
-  src=await playWord(target,null,{human:false});
-  if(live(my))$('again').onclick=()=>{playWord(target,src)};
+  await KO_READY;if(!live(my))return;
+  const kos=koVoices(target);src=kos.length?{kv:pick(kos)}:null;
+  $('again').onclick=()=>{playWord(target,src||undefined)};
+  src=await playWord(target,src,{human:false});
  };
  next();
 }
@@ -437,8 +467,10 @@ function sayRound(u,res){
   <div class="card">${same?`<div class="big" style="${show.length>12?'font-size:32px':''}">${esc(show)}</div>`:`<div class="big" style="${w.length>12?'font-size:30px':''}">${esc(w)}</div><p style="text-align:center;font-size:20px;font-weight:600;margin:0;color:var(--mute)">${esc(show)}</p>`}${partner.length?`<p class="mute" style="text-align:center;margin:0">not “${esc(partner.join('” / “'))}”</p>`:''}
   <div class="row" style="margin-top:12px"><button class="pri" id="model">▶ Model</button><button id="mine" disabled>▶ Me</button><button id="ab" disabled>▶ Both</button></div>
   <div id="mic" style="margin-top:10px"></div><div id="chk" style="margin-top:10px"></div><div class="fb" id="fb"></div></div>
-  <div id="rate" class="row"></div>`);
+  <div id="rate" class="row"></div>
+  <button class="ghost" id="skip" style="width:100%;margin-top:6px;font-size:15px">Skip this one</button>`);
   quit();
+  $('skip').onclick=()=>{i++;next()};
   let src=null,clip=null;
   const model=async()=>{src=await playWord(w,src||undefined)};
   $('model').onclick=model;model();
@@ -494,12 +526,13 @@ function done(u,res){
  h(`${steps(3)}<h2>Session done</h2>
  <div class="card"><div class="res"><span>Hear (listening)</span><b>${res.lc.ok}/${res.lc.n}</b></div><div class="bar" style="margin:6px 0 12px"><span style="width:${pct}%"></span></div>
  ${srHits!==null?`<div class="res"><span>Speech check understood you</span><b>${srHits}/${res.sr.length}</b></div>`:''}
- <div class="res"><span>Your own rating “good”</span><b>${res.self.filter(x=>x.k==='good').length}/${res.self.length}</b></div>
- ${missed.length?`<p class="small" style="margin:12px 0 0"><b>Missed when listening:</b> ${esc([...new Set(missed)].join(', '))}</p>`:''}</div>
+ ${res.self.length?`<div class="res"><span>Your own rating “good”</span><b>${res.self.filter(x=>x.k==='good').length}/${res.self.length}</b></div>`:''}
+ ${missed.length?`<p class="small" style="margin:12px 0 0"><b>Missed when listening</b> <span class="mute">(tap to hear again)</span></p><div class="chips" id="miss"></div>`:''}</div>
  <div class="banner">Your recordings from this session have been deleted.</div>
  <p class="mute small">Gains from this kind of practice usually show after about 5 weeks of steady use. Short daily sessions are enough.</p>
  <button class="pri" style="width:100%" id="h">Home</button>`);
  $('h').onclick=home;
+ const mz=$('miss');if(mz){const seen=new Set();res.lc.log.filter(x=>!x.right).forEach(x=>{if(seen.has(x.target))return;seen.add(x.target);const b=document.createElement('button');b.className='ghost';b.textContent=(x.noaudio?'':'▶ ')+x.target;if(x.noaudio)b.disabled=true;else b.onclick=()=>playWord(x.target,null,{human:false});mz.append(b)})}
 }
 
 /* ---------- placement test ---------- */
