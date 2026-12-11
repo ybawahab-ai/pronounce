@@ -326,25 +326,39 @@ async function playWord(w,src,{human:useHuman=true}={}){
 
 /* ---------- recordings: memory only ---------- */
 let CLIPS=[];
-function dropClips(){CLIPS.forEach(u=>URL.revokeObjectURL(u));CLIPS=[]}
+function dropClips(){CLIPS.forEach(u=>URL.revokeObjectURL(u));CLIPS=[];typeof BUF!=='undefined'&&BUF.clear()}
 let recState=null;
 function cancelRec(){const r=recState;if(!r)return;r.cancelled=true;try{r.rec.state!=='inactive'?r.rec.stop():r.stream.getTracks().forEach(t=>t.stop())}catch(e){}}
 addEventListener('pagehide',()=>{cancelRec();typeof stopListen==='function'&&stopListen();stopAudio();dropClips()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelRec();typeof stopListen==='function'&&stopListen();stopAudio()}});
 async function startRec(onDone,maxMs=12000,onCancel){
  stopAudio();
- let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){alert0('Microphone blocked. Allow it in Chrome (lock icon › Permissions) and try again.');return false}
- const rec=new MediaRecorder(stream);const parts=[];const st={rec,stream,cancelled:false,onCancel};
+ let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:S.nf?{echoCancellation:true,noiseSuppression:true,autoGainControl:true}:{echoCancellation:false,noiseSuppression:false,autoGainControl:true,channelCount:1}})}catch(e){alert0('Microphone blocked. Allow it in Chrome (lock icon › Permissions) and try again.');return false}
+ const mt=['audio/webm;codecs=opus','audio/mp4','audio/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));
+ let rec;try{rec=new MediaRecorder(stream,mt?{mimeType:mt,audioBitsPerSecond:128000}:{})}catch(e){rec=new MediaRecorder(stream)}const parts=[];const st={rec,stream,cancelled:false,onCancel};
  rec.ondataavailable=e=>e.data.size&&parts.push(e.data);
  rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());clearTimeout(st.t);if(recState===st)recState=null;if(st.cancelled){st.onCancel&&st.onCancel();return}const url=URL.createObjectURL(new Blob(parts,{type:rec.mimeType}));CLIPS.push(url);onDone(url)};
  rec.start();st.t=setTimeout(()=>rec.state!=='inactive'&&rec.stop(),maxMs);recState=st;return true;
 }
 function micButton(label,onClip,max){
  const b=document.createElement('button');b.className='mic';b.textContent='● '+label;
- b.onclick=async()=>{if(recState){recState.rec.state!=='inactive'&&recState.rec.stop();return}if(await startRec(url=>{b.classList.remove('on');b.textContent='● Record again';onClip(url)},max,()=>{b.classList.remove('on');b.textContent='● '+label})){b.classList.add('on');b.textContent='■ Stop'}};
+ b.onclick=async()=>{if(recState){const r=recState.rec;if(b.dataset.stopping)return;b.dataset.stopping=1;b.textContent='■ Stopping…';setTimeout(()=>{delete b.dataset.stopping;r.state!=='inactive'&&r.stop()},350);return}if(await startRec(url=>{b.classList.remove('on');b.textContent='● Record again';onClip(url)},max,()=>{b.classList.remove('on');b.textContent='● '+label})){b.classList.add('on');b.textContent='■ Stop'}};
  return b;
 }
-const playMine=url=>url&&playUrl(url,1);
+/* play your own clip louder if it was recorded quietly (peak raised toward the model's level, at most 6x); falls back to plain playback */
+let ACX=null;const BUF=new Map();
+async function playMine(url){
+ if(!url)return;
+ try{
+  ACX=ACX||new (window.AudioContext||window.webkitAudioContext)();if(ACX.state==='suspended')await ACX.resume();
+  let buf=BUF.get(url);if(!buf){buf=await ACX.decodeAudioData(await (await fetch(url)).arrayBuffer());BUF.set(url,buf)}
+  let peak=0;for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i+=4){const v=Math.abs(d[i]);if(v>peak)peak=v}}
+  const g=ACX.createGain();g.gain.value=peak>0?Math.min(.9/peak,6):1;
+  stopAudio();
+  return await new Promise(res=>{const src=ACX.createBufferSource();src.buffer=buf;src.connect(g).connect(ACX.destination);
+   const a={pause(){try{src.stop()}catch(e){}},_done:res};CUR=a;src.onended=()=>{if(CUR===a)CUR=null;res()};src.start()});
+ }catch(e){return playUrl(url,1)}
+}
 
 /* ---------- speech check (optional, uses Google servers) ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -385,10 +399,11 @@ function home(){
  const my=h(`<h1>Pronounce</h1><p class="mute">American accent, 10–15 minutes a day. Hear it → say it → use it.</p>
  <div class="banner">Your voice recordings stay in this page's memory and are deleted when you leave or close it. Nothing is saved.</div>
  ${tgt}<div id="nextup"></div><div id="list"></div>
- <details class="card small"><summary>Settings: voices and speech check</summary><p style="margin:10px 0 4px"><b>Voices</b></p><p class="mute" style="margin:0 0 8px">Tap ▶ to hear one. Untick any voice that sounds odd; it won't be used.</p><div id="vl"></div><hr style="border:0;border-top:1px solid var(--line);margin:12px 0"><label class="toggle"><input type="checkbox" id="sr" ${S.sr?'checked':''} ${SR?'':'disabled'}> Rough speech check: let Chrome guess which word it heard</label>
+ <details class="card small"><summary>Settings: voices and speech check</summary><p style="margin:10px 0 4px"><b>Voices</b></p><p class="mute" style="margin:0 0 8px">Tap ▶ to hear one. Untick any voice that sounds odd; it won't be used.</p><div id="vl"></div><hr style="border:0;border-top:1px solid var(--line);margin:12px 0"><label class="toggle"><input type="checkbox" id="nf" ${S.nf?'checked':''}> Noise filter for recording</label><p class="mute" style="margin:6px 0 0">Leave off for the clearest recording. Turn on only in a noisy place; it can make your voice sound muffled.</p><hr style="border:0;border-top:1px solid var(--line);margin:12px 0"><label class="toggle"><input type="checkbox" id="sr" ${S.sr?'checked':''} ${SR?'':'disabled'}> Rough speech check: let Chrome guess which word it heard</label>
  <p class="mute" style="margin:6px 0 0">Optional, and only a rough hint: Chrome writes down the word you most likely meant, so it can miss small sound errors or flag good attempts. Trust your ears first: compare your recording with the model. When you tap “Check”, Chrome sends that one attempt to Google's speech service to turn it into text. Recordings you play back never leave the phone.${SR?'':' (Not available in this browser.)'}</p></details>
  <p class="mute small">Lessons follow zAmericanEnglish's phonetics and accent courses, reordered for Arabic speakers. Audio: American voices made with the free Kokoro-82M model (Apache-2.0), plus US recordings from the Free Dictionary API (Wiktionary contributors, CC BY-SA) when available. Your phone's voices are used only if a file is missing.</p>`);
  $('sr').onchange=e=>{S.sr=e.target.checked;save()};
+ $('nf').onchange=e=>{S.nf=e.target.checked;save()};
  KO_READY.then(()=>{if(!live(my))return;const vl=$('vl');const vs=Object.keys(KO.happy||{});if(!vs.length){vl.textContent='Voice files not loaded.';return}
   vs.forEach(v=>{const r=document.createElement('div');r.className='top';r.style.margin='4px 0';
    r.innerHTML=`<label class="toggle"><input type="checkbox" ${(S.off||[]).includes(v)?'':'checked'}> ${esc(VOICE_NAMES[v]||v)}</label>`;
