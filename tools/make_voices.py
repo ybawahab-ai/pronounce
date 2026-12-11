@@ -14,14 +14,22 @@ PARA_VOICES = ["af_heart", "am_michael"]
 def slug(t):
     return re.sub(r"[^a-z0-9]+", "-", t.lower()).strip("-")[:60]
 
+def names(texts):
+    """File stem per text; texts whose slugs collide (e.g. 'It's ready.' / 'It's ready?') get a short hash."""
+    from collections import Counter
+    import hashlib
+    c = Counter(slug(t) for t in texts)
+    return {t: slug(t) if c[slug(t)] == 1 else slug(t)[:52] + "-" + hashlib.md5(t.encode()).hexdigest()[:6] for t in texts}
+
 items = json.loads((HERE / "items.json").read_text(encoding="utf-8"))
+WN, SN = names(items["words"]), names(items["sentences"])
 jobs = []
 for w in items["words"]:
     for v in WORD_VOICES:
-        jobs.append(("w", w, w + ".", v, f"w/{slug(w)}__{v}.wav"))
+        jobs.append(("w", w, w + ".", v, f"w/{WN[w]}__{v}.wav"))
 for s in items["sentences"]:
     for v in SENT_VOICES:
-        jobs.append(("s", s, s, v, f"s/{slug(s)}__{v}.wav"))
+        jobs.append(("s", s, s, v, f"s/{SN[s]}__{v}.wav"))
 for v in PARA_VOICES:
     jobs.append(("p", items["paragraph"], items["paragraph"], v, f"p/paragraph__{v}.wav"))
 
