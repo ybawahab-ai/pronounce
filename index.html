@@ -31,9 +31,9 @@ button.ghost{background:transparent;border:1px solid var(--line)}
 button:disabled{opacity:.45}
 .row{display:flex;gap:10px;flex-wrap:wrap}
 .row>button{flex:1 1 0}
-.unit{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);padding:16px;border-radius:16px;margin:10px 0}
+.unit{white-space:normal;display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);padding:16px;border-radius:16px;margin:10px 0}
 .unit b{display:block;font-size:19px}
-.pill{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--line);color:var(--mute);white-space:nowrap}
+.pill{flex-shrink:0;font-size:13px;padding:3px 10px;border-radius:99px;background:var(--line);color:var(--mute);white-space:nowrap}
 .steps{display:flex;gap:6px;margin:8px 0 2px}
 .steps i{flex:1;height:6px;border-radius:6px;background:var(--line)}
 .steps i.on{background:var(--acc)}
@@ -73,6 +73,16 @@ details.card[open]>summary::after{content:'–'}
 .mel{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
 .mel .dum{color:var(--acc);font-size:17px}
 .mel .da{color:var(--mute);font-size:13px}
+.nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
+.nav button{flex:1 1 0;max-width:130px;background:transparent;min-height:52px;padding:4px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:0;color:var(--mute);font-weight:600}
+.nav button .ni{font-size:20px;line-height:1.2}
+.nav button.on{color:var(--ink);background:var(--line)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+.snd{display:flex;flex-direction:column;align-items:center;padding:8px 4px;min-height:72px;background:var(--card);border:1px solid var(--line);white-space:normal}
+.snd b{font-size:24px;font-weight:600;font-family:"Charis SIL","Doulos SIL","Noto Sans",system-ui,sans-serif}
+.snd span{font-size:13px;color:var(--mute);font-weight:400}
+.wk{display:flex;gap:5px}.wk i{width:14px;height:14px;border-radius:50%;background:var(--line)}.wk i.on{background:var(--ok)}
+details.mod>summary{gap:10px}details.mod{padding:14px 12px}details.mod .unit{margin:8px 0 0;padding:12px}
 .chips button{min-height:40px;padding:6px 12px;font-size:15px;white-space:normal;text-align:left}
 </style>
 </head>
@@ -92,6 +102,7 @@ const SY=(w,n,how)=>({play:w,opts:['1','2','3','4'],ai:n-1,hint:w,show:w+' = '+n
 const RD=(t,opts,a,full)=>({play:t,opts,ai:a,hint:t,show:full,q:'What does the short form stand for?'});
 const FO=(ctx,ans,k)=>{const w=ans.replace(/[.?!]$/,'').split(' ');return {noaudio:true,ctx,opts:w,ai:k,hint:'',show:w.map((x,j)=>j===k?x.toUpperCase():x).join(' '),q:'Read the exchange. Which word in the reply should be strong?'}};
 const ST=(t,syl,s)=>({play:t,opts:syl,ai:s,hint:t,stress:true,show:syl.map((x,j)=>j===s?x.toUpperCase():x).join('·')});
+const IP=(w,opts,a)=>({play:w,opts,ai:a,hint:w,show:w+' = '+opts[a],q:'Which transcription matches what you heard?'});
 const UNITS=[
  {id:'test',title:'Placement test',sub:'3 minutes · find your targets',kind:'test'},
  {id:'u1',title:'P vs B',sub:'Puff of air or a buzz',
@@ -262,14 +273,136 @@ const UNITS=[
   say:[{t:'insulin',show:'IN-sə-lin (short "in")'},{t:'aspirin',show:'AS-prin'},{t:'analysis',show:'ə-NAL-ə-sis'},{t:'cervical',show:'SER-vi-kəl'},{t:'febrile',show:'FEB-rəl'},{t:'myalgia',show:'my-AL-jə'},{t:'diet',show:'DY-ət (2 syllables)'},{t:'serum',show:'SEER-əm'},{t:'pneumonia',show:'noo-MOH-nyə'},{t:'psoriasis',show:'sə-RY-ə-sis'},{t:'colleague',show:'KOL-eeg'},{t:'diagnosis',show:'dy-əg-NOH-sis'}],
   use:['The patient has pneumonia and a fever.','Start insulin and check the serum potassium.','Order a colonoscopy and an EKG.','The cardiologist reviewed the analysis.'],
   videos:[],src:'Based on Al-Jarf (2025), "Vowel Pronunciation Errors in English Biomedical Terminology by Arab Healthcare Professionals", Journal of Medical and Health Studies 6(2).'},
+ {id:'u22',title:'W vs V',sub:'wine · vine · west · vest',
+  rule:['<b>W</b>: round your lips like the start of “oo”. The teeth touch nothing.','<b>V</b>: top teeth rest lightly on the lower lip, and your throat buzzes.','Arabic has W (و) but no V, so the two get swapped both ways: <i>very</i> → “wery”, or <i>west</i> → “vest” when you try too hard.','Check in a mirror: W = round lips, no teeth. V = teeth on lip.'],
+  ar:'الـ <bdi>W</bdi> هي الواو العربية: شفتان مستديرتان ولا تلمس الأسنان شيئاً. الـ <bdi>V</bdi> هي فاء مع اهتزاز: الأسنان العليا على الشفة السفلى. لا تقلب إحداهما إلى الأخرى: <bdi dir="ltr">wine ≠ vine</bdi>.',
+  check:'Round lips for W? Teeth on lip for V?',
+  pairs:[['wine','vine'],['west','vest'],['wet','vet'],['worse','verse'],['wary','very'],['while','vile'],['wiper','viper'],['went','vent'],['wail','veil'],['wow','vow']],
+  say:['wine','vine','west','vest','wet','vet','very','voice','well','wow'],
+  use:['We visited the vet on Wednesday.','The village was very wet.','Vince went west in a van.','What a wonderful view!'],
+  videos:[],src:'Practice with W and V, a common pair for Arabic speakers.'},
+ {id:'u23',title:'CH, SH, J and ZH',sub:'chair · share · jeep · measure',
+  rule:['<b>SH /ʃ/</b> is like ش: a long, smooth hiss with the lips pushed forward: <i>ship, wash</i>.','<b>CH /tʃ/</b> is T + SH in one quick burst. It starts with a stop: <i>chair, watch</i>. Don\'t soften it to SH (“shair”).','<b>J /dʒ/</b> is the voiced CH, like a standard Arabic ج: <i>jeep, judge, age</i>.','<b>ZH /ʒ/</b> is a buzzing SH, like the Levantine ج: <i>measure, usual, vision, beige</i>.','<b>Y</b> is not J: <i>yet</i> vs <i>jet</i>, <i>yam</i> vs <i>jam</i>.'],
+  ar:'لا يوجد في الفصحى حرف واحد لـ <bdi>CH</bdi>، لكنه موجود في بعض اللهجات ("تشاي"). قل ت وش معاً بسرعة: <bdi dir="ltr">chair</bdi> = "تشير". والـ <bdi>J</bdi> جيم فصيحة، أما <bdi dir="ltr">measure</bdi> فجيمها شامية ناعمة.',
+  check:'Stop at the start of CH? Smooth SH? Buzz on J and ZH?',
+  pairs:[['chair','share'],['cheap','sheep'],['chip','ship'],['chop','shop'],['watch','wash'],['catch','cash'],['match','mash'],['jeep','cheap'],['joke','choke'],['badge','batch'],['ridge','rich'],['jet','yet'],['jam','yam']],
+  say:['chair','share','cheese','watch','wash','catch','jeep','judge','measure','usual'],
+  use:['Which chair should I choose?','She chose a cheap watch.','Jim and Jessica enjoyed the juice.','Usually I measure it twice.'],
+  videos:[['P6 · TH, SH, CH, PH','AH5S0i3PJ00']]},
+ {id:'u24',title:'Diphthongs: eye, ow, oy',sub:'time · now · boy',
+  rule:['<b>/aɪ/</b> (eye): start with an open “ah” and glide up to “ee”: <i>my, time, right</i>.','<b>/aʊ/</b> (ow): start with “ah” and glide to “oo”, lips rounding: <i>now, house, down</i>.','<b>/ɔɪ/</b> (oy): start with a rounded “aw” and glide to “ee”: <i>boy, coin, choice</i>.','Do the whole glide. A flat /aʊ/ turns <i>now</i> into <i>no</i>; a short /aɪ/ turns <i>hide</i> into <i>had</i>.'],
+  ar:'هذه حركات منزلقة مثل "آي" و"آو" و"أوي". ابدأ بفم مفتوح ثم انزلق إلى الياء أو الواو. لا تجعل <bdi dir="ltr">now</bdi> مثل <bdi dir="ltr">no</bdi>.',
+  check:'Did the vowel glide all the way?',
+  pairs:[['buy','boy'],['tie','toy'],['file','foil'],['bite','bout'],['now','no'],['town','tone'],['loud','load'],['hide','had'],['wide','wade'],['found','fond']],
+  say:['time','right','nice','now','house','found','boy','choice','enjoy','noise'],
+  use:['I like my bike.','How about now?','The boy enjoyed the noise.','Find a quiet house downtown.'],
+  videos:[['A5 · 11 key vowels','zk1XuJHS5LY']]},
+ {id:'u25',title:'R-colored vowels',sub:'car · four · here · care',
+  rule:['After a vowel, American English always says the R. The vowel slides straight into it.','<b>/ɑr/</b> car, heart, start: open “ah”, then R.','<b>/ɔr/</b> four, door, short: rounded “oh/aw”, then R.','<b>/ɪr/</b> here, near, beard: short “ih”, then R. <b>/ɛr/</b> air, care, there: “eh”, then R.','<b>/ɝ/</b> bird, word, heart vs hurt: one R-colored vowel, no separate vowel before it.'],
+  ar:'الحركة ثم الراء الأمريكية مباشرة، بلا ترديد ولا ضربة: <bdi dir="ltr">car</bdi> = "كا" + R، و<bdi dir="ltr">four</bdi> = "فو" + R. ميّز بين <bdi dir="ltr">here</bdi> (هِر) و<bdi dir="ltr">hair</bdi> (هَر).',
+  check:'Right vowel before the R? No tap or trill?',
+  pairs:[['car','core'],['far','four'],['star','store'],['farm','form'],['heart','hurt'],['here','hair'],['ear','air'],['beer','bear'],['fear','fair'],['cheer','chair'],['word','ward'],['shirt','short']],
+  say:['car','heart','four','door','here','near','care','there','sure','word'],
+  use:['The car is far from the store.','Are you sure it\'s here?','There are four doors.','Her heart is in her work.'],
+  videos:[['P8 · ER, AR, OR','JuMgujNb4sI'],['P12 · WAR','HYy3zN4JN3Q']]},
+ {id:'u26',title:'Stress rules: suffixes',sub:'eduCAtion · employEE · comMUnicate',mode:'stress',
+  rule:['Stress the syllable <b>just before</b> <i>-tion, -sion, -ic, -ical, -ity, -ian, -logy, -graphy</i>: edu<b>CA</b>tion, e<b>LEC</b>tric, a<b>BIL</b>ity, mu<b>SI</b>cian, bi<b>OL</b>ogy.','Stress <b>the suffix itself</b> in <i>-ee, -eer, -ese, -ique</i>: employ<b>EE</b>, engi<b>NEER</b>, Japa<b>NESE</b>, tech<b>NIQUE</b>.','<i>-ate</i> words stress the third syllable from the end: <b>CEL</b>ebrate, com<b>MU</b>nicate.','Adding a suffix can move the stress: e<b>LEC</b>tric → elec<b>TRIC</b>ity, <b>PHO</b>tograph → pho<b>TOG</b>raphy.','Two-syllable nouns usually stress the first part (<b>TA</b>ble), verbs often the second (de<b>CIDE</b>).'],
+  ar:'الكلمة الطويلة لها مقطع قوي واحد، واللاحقة تخبرك أين هو. احفظ القاعدة مرة واحدة، فتعرف نطق مئات الكلمات: <bdi dir="ltr">-tion</bdi> القوي قبلها، و<bdi dir="ltr">-ee</bdi> القوي عليها.',
+  check:'Stress on the syllable the suffix points to?',
+  hear:[ST('education',['ed','u','ca','tion'],2),ST('ability',['a','bil','i','ty'],1),ST('political',['po','lit','i','cal'],1),ST('musician',['mu','si','cian'],1),ST('biology',['bi','ol','o','gy'],1),ST('employee',['em','ploy','ee'],2),ST('engineer',['en','gi','neer'],2),ST('Japanese',['Jap','a','nese'],2),ST('technique',['tech','nique'],1),ST('celebrate',['cel','e','brate'],0),ST('communicate',['com','mu','ni','cate'],1),ST('communication',['com','mu','ni','ca','tion'],3),ST('electric',['e','lec','tric'],1),ST('electricity',['e','lec','tric','i','ty'],2),ST('photographer',['pho','tog','ra','pher'],1),ST('volunteer',['vol','un','teer'],2)],
+  say:[{t:'education',show:'ed·u·CA·tion'},{t:'ability',show:'a·BIL·i·ty'},{t:'political',show:'po·LIT·i·cal'},{t:'employee',show:'em·ploy·EE'},{t:'engineer',show:'en·gi·NEER'},{t:'communicate',show:'com·MU·ni·cate'},{t:'communication',show:'com·mu·ni·CA·tion'},{t:'electricity',show:'e·lec·TRIC·i·ty'},{t:'photographer',show:'pho·TOG·ra·pher'},{t:'technique',show:'tech·NIQUE'}],
+  use:['The engineer explained the technique.','Communication is a useful ability.','Our employees volunteer every year.','She studied biology and photography.'],
+  videos:[['A8 · 3 ways to stress','fZk8kt-sriE'],['A12 · noun/verb pairs','rC66Y60P8cQ']],src:'Suffix stress rules as taught in Clear Speech and standard pronunciation guides.'},
+ {id:'u27',title:'Tricky everyday words',sub:'women · recipe · iron · quite / quiet',
+  rule:['Some common words are not said the way they are spelled. Learn them by ear.','<i>women</i> = WIM-in, <i>recipe</i> = RES-ə-pee (3 syllables), <i>iron</i> = EYE-ərn, <i>suite</i> = SWEET, <i>clothes</i> = KLOHZ (1 syllable).','<i>February</i> = FEB-yoo-er-ee or FEB-roo-er-ee, <i>library</i> = LY-brer-ee, <i>especially</i> = ə-SPESH-ə-lee (no “ex”).','Close pairs: <i>quite</i> (1 syllable) vs <i>quiet</i> (2), <i>walk</i> (silent L, “wok”) vs <i>work</i> (R vowel), <i>woman</i> vs <i>women</i>, <i>desert</i> (DEZ-ərt) vs <i>dessert</i> (də-ZERT).','<i>schedule</i> = SKEJ-ool in American English; <i>height</i> ends in T, not “th”.'],
+  ar:'هذه كلمات نقرؤها من الكتابة فنخطئ فيها. <bdi dir="ltr">women</bdi> تُنطق "وِمِن"، و<bdi dir="ltr">walk</bdi> بلا لام، و<bdi dir="ltr">especially</bdi> بلا "إكس". استمع وقلّد، ولا تعتمد على الحروف.',
+  check:'Right syllable count? Silent letters silent?',
+  hear:[['quiet','quite'],['walk','work'],['woman','women'],['desert','dessert'],SY('recipe',3,'RES-ə-pee'),SY('February',4,'FEB-yoo-er-ee'),SY('library',3,'LY-brer-ee'),SY('especially',4,'ə-SPESH-ə-lee'),SY('iron',2,'EYE-ərn'),SY('quiet',2,'KWY-ət'),SY('quite',1,'KWYT'),SY('women',2,'WIM-in'),SY('suite',1,'SWEET'),SY('clothes',1,'KLOHZ')],
+  say:[{t:'women',show:'WIM-in'},{t:'recipe',show:'RES-ə-pee'},{t:'iron',show:'EYE-ərn'},{t:'suite',show:'SWEET'},{t:'February',show:'FEB-yoo-er-ee (or FEB-roo-)'},{t:'library',show:'LY-brer-ee'},{t:'especially',show:'ə-SPESH-ə-lee'},{t:'schedule',show:'SKEJ-ool'},{t:'height',show:'HITE (ends in T)'},{t:'walk',show:'WAWK (silent L)'},{t:'quiet',show:'KWY-ət'},{t:'dessert',show:'də-ZERT'}],
+  use:['The women shared a recipe.','I\'m especially busy in February.','Check the schedule at the library.','It\'s quite quiet in here.'],
+  videos:[['P13 · hard words US vs UK','T5CWmfET7vY'],['P14 · silent letters','R_lxkkzyUqw']]},
+ {id:'u28',title:'Read the IPA',sub:'phonetic symbols: /ʃɪp/ vs /ʃip/',
+  rule:['The <b>IPA</b> (International Phonetic Alphabet) gives one symbol per sound, so it shows what spelling hides. Dictionaries use it.','Vowels to know: <b>i</b> sheep, <b>ɪ</b> ship, <b>ɛ</b> bed, <b>æ</b> bad, <b>ɑ</b> hot, <b>ʌ</b> cup, <b>ə</b> schwa (about), <b>ʊ</b> book, <b>u</b> food, <b>ɝ/ɚ</b> bird / water.','Consonants that look new: <b>θ</b> think, <b>ð</b> this, <b>ʃ</b> ship, <b>ʒ</b> measure, <b>tʃ</b> chair, <b>dʒ</b> jeep, <b>ŋ</b> sing, <b>j</b> yes (not J!), <b>ɾ</b> the flap T in water.','<b>ˈ</b> comes before the stressed syllable: /əˈbaʊt/ = a-BOUT.','The Sounds tab has every American sound with its symbol and examples.'],
+  ar:'الرموز الصوتية مثل التشكيل في العربية: تُخبرك بالنطق الحقيقي. تعلّم الرموز الجديدة فقط: <bdi>θ</bdi> = ث، <bdi>ð</bdi> = ذ، <bdi>ʃ</bdi> = ش، <bdi>ŋ</bdi> = نون أنفية، و<bdi>j</bdi> = ياء وليست جيماً.',
+  check:'Does your sound match the symbol?',
+  hear:[IP('ship',['/ʃɪp/','/ʃip/','/ʃɛp/'],0),IP('sheep',['/ʃɪp/','/ʃip/','/sip/'],1),IP('bad',['/bɛd/','/bæd/','/bʌd/'],1),IP('cup',['/kʌp/','/kɑp/','/kæp/'],0),IP('cop',['/kʌp/','/kɑp/','/koʊp/'],1),IP('full',['/ful/','/fʊl/','/fʌl/'],1),IP('fool',['/ful/','/fʊl/','/foʊl/'],0),IP('late',['/lɛt/','/leɪt/','/læt/'],1),IP('coat',['/kɑt/','/kʌt/','/koʊt/'],2),IP('think',['/θɪŋk/','/ðɪŋk/','/sɪŋk/'],0),IP('this',['/θɪs/','/ðɪs/','/dɪs/'],1),IP('sing',['/sɪn/','/sɪŋ/','/sɪŋg/'],1),IP('bird',['/bɪrd/','/bɝd/','/bɑrd/'],1),IP('about',['/əˈbaʊt/','/ˈæbaʊt/','/əˈboʊt/'],0),IP('very',['/ˈvɛri/','/ˈwɛri/','/ˈfɛri/'],0),IP('chair',['/tʃɛr/','/ʃɛr/','/dʒɛr/'],0),IP('measure',['/ˈmɛʒɚ/','/ˈmɛʃɚ/','/ˈmɛdʒɚ/'],0),IP('boy',['/bɔɪ/','/baɪ/','/boʊ/'],0),IP('now',['/noʊ/','/naʊ/','/nɔ/'],1),IP('asked',['/æskt/','/ˈæskɪd/','/æsk/'],0),IP('yet',['/jɛt/','/dʒɛt/','/jæt/'],0)],
+  say:[{t:'ship',show:'/ʃɪp/'},{t:'sheep',show:'/ʃip/'},{t:'bad',show:'/bæd/'},{t:'cup',show:'/kʌp/'},{t:'full',show:'/fʊl/'},{t:'think',show:'/θɪŋk/'},{t:'this',show:'/ðɪs/'},{t:'measure',show:'/ˈmɛʒɚ/'},{t:'about',show:'/əˈbaʊt/'},{t:'water',show:'/ˈwɑɾɚ/'}],
+  use:['Think of this ship and that sheep.','The bird sang about the boy.','Measure the water in the cup.','Is the coat in the car yet?'],
+  videos:[],src:'IPA as used for General American English in Merriam-Webster style dictionaries and pronunciation courses.'},
 ];
 const TEST_PAIRS=[['pin','bin'],['pack','back'],['bit','bet'],['ship','sheep'],['bad','bed'],['late','let'],['coat','cot'],['fan','van'],['rice','rise'],['pull','bull'],['live','leave'],['gate','get']];
 const TEST_MAP={pin:'u1',pack:'u1',pull:'u1',bit:'u2',ship:'u2',bad:'u2',live:'u2',late:'u3',gate:'u3',coat:'u3',fan:'u5',rice:'u5'};
 const UNIT_NAMES={u1:'P vs B',u2:'Short front vowels',u3:'"ay" and "oh" glides',u5:'F vs V, S vs Z'};
 /* search terms for Rachel's English (YouTube channel) per unit: we link to a channel search, not copied content */
-const RQ={u1:'P vs B',u2:'IH vs EE vowels',u3:'AY diphthong OH diphthong',u4:'word stress schwa',u5:'F vs V',u6:'ED endings',u7:'American R',u8:'UH vs AH vowels',u9:'sentence stress rhythm',u10:'can can\'t intonation',u11:'compound words stress',u12:'Flap T Stop T',u13:'linking words',u14:'TH sound',u15:'thought groups',u16:'contrastive stress',u17:'S ending Z sound',u18:'thirteen thirty',u19:'silent letters',u20:'gonna wanna reductions',u21:'medical words pronunciation'};
+const RQ={u1:'P vs B',u2:'IH vs EE vowels',u3:'AY diphthong OH diphthong',u4:'word stress schwa',u5:'F vs V',u6:'ED endings',u7:'American R',u8:'UH vs AH vowels',u9:'sentence stress rhythm',u10:'can can\'t intonation',u11:'compound words stress',u12:'Flap T Stop T',u13:'linking words',u14:'TH sound',u15:'thought groups',u16:'contrastive stress',u17:'S ending Z sound',u18:'thirteen thirty',u19:'silent letters',u20:'gonna wanna reductions',u21:'medical words pronunciation',u22:'W vs V',u23:'CH vs SH',u24:'diphthongs',u25:'R controlled vowels',u26:'word stress rules',u27:'commonly mispronounced words',u28:'IPA'};
 const rlink=u=>RQ[u.id]?`<a href="https://www.youtube.com/@rachelsenglish/search?query=${encodeURIComponent(RQ[u.id])}" target="_blank" rel="noopener">Rachel's English: “${esc(RQ[u.id])}”</a>`:'';
 const PARAGRAPH='Please call Stella. Ask her to bring these things with her from the store: six spoons of fresh snow peas, five thick slabs of blue cheese, and maybe a snack for her brother Bob.';
+/* ---------- Sound library: every General American sound ---------- */
+/* g = group, s = IPA, k = key word, how = how to make it, ar = Arabic tip (optional), ex = example words (with audio), u = unit that practises it */
+const SOUNDS=[
+ {g:'Vowels: front',s:'i',k:'see',how:'Tongue high and forward, lips spread, muscles tense. A long, steady sound.',ar:'مثل الياء الممدودة في "دين".',ex:['sheep','seat','leave'],u:'u2'},
+ {g:'Vowels: front',s:'ɪ',k:'sit',how:'Like /i/ but relaxed: tongue a little lower, lips neutral, short. Don\'t smile.',ar:'قريبة من الكسرة القصيرة، لكن بلا ابتسامة.',ex:['ship','bit','live'],u:'u2'},
+ {g:'Vowels: front',s:'eɪ',k:'day',how:'Starts at /ɛ/ and glides up toward /i/: “eh-ee”. Never flat.',ar:'ليست "ē" ثابتة كما في "بيت" باللهجة: أنهِها بياء خفيفة.',ex:['late','wait','age'],u:'u3'},
+ {g:'Vowels: front',s:'ɛ',k:'bed',how:'Jaw a little more open than /ɪ/, tongue forward, lips relaxed.',ex:['bet','men','get'],u:'u2'},
+ {g:'Vowels: front',s:'æ',k:'cat',how:'Drop the jaw wide, tongue low and forward, a little tense. Longer than you expect.',ar:'فتحة واسعة جداً، أوسع من الفتحة العربية المعتادة.',ex:['bad','man','black'],u:'u2'},
+ {g:'Vowels: central',s:'ʌ',k:'cup',how:'Relaxed, mouth only slightly open, short. The stressed cousin of schwa.',ex:['cup','luck','nut'],u:'u8'},
+ {g:'Vowels: central',s:'ə',k:'about',how:'Schwa: the quick, lazy “uh” of weak syllables. Everything relaxed. The most common vowel in English.',ar:'الحركة المختصرة في المقاطع الضعيفة: لا تنطقها كاملة.',ex:['about','banana','today'],u:'u4'},
+ {g:'Vowels: central',s:'ɝ',k:'bird',how:'One R-colored vowel: tongue bunched, tip free, lips a little rounded. No vowel before the R.',ex:['her','word','first'],u:'u7'},
+ {g:'Vowels: central',s:'ɚ',k:'water',how:'The weak, unstressed version of /ɝ/, at the end of words like water, doctor, better.',ex:['better','doctor','water'],u:'u7'},
+ {g:'Vowels: back',s:'u',k:'food',how:'Tongue high and back, lips rounded and pushed forward, tense.',ar:'مثل الواو الممدودة.',ex:['fool','pool','who\'d'],u:'u8'},
+ {g:'Vowels: back',s:'ʊ',k:'book',how:'Looser and shorter than /u/, lips only half-rounded. Most “-ook” words.',ar:'ليست واواً قصيرة فقط: أرخى وفي وسط الفم.',ex:['full','look','pull'],u:'u8'},
+ {g:'Vowels: back',s:'oʊ',k:'go',how:'Starts with rounded “oh” and glides to “oo”, lips closing. Never flat.',ar:'أنهِها بواو خفيفة: <bdi dir="ltr">go = goʊ</bdi>.',ex:['coat','note','phone'],u:'u3'},
+ {g:'Vowels: back',s:'ɔ',k:'law',how:'Lips a little rounded, jaw open. Many Americans say it like /ɑ/ (cot = caught); both are fine.',ex:['law','saw','bought'],u:'u8'},
+ {g:'Vowels: back',s:'ɑ',k:'hot',how:'Jaw dropped, tongue low and flat, lips relaxed. The “o” of hot, stop, Bob.',ar:'فم مفتوح جداً، مثل الألف الممدودة المفخّمة قليلاً.',ex:['hot','cop','lock'],u:'u8'},
+ {g:'Diphthongs',s:'aɪ',k:'my',how:'Open “ah”, then glide up to “ee”.',ex:['time','right','buy'],u:'u24'},
+ {g:'Diphthongs',s:'aʊ',k:'now',how:'Open “ah”, then glide to “oo” while the lips round.',ex:['now','house','found'],u:'u24'},
+ {g:'Diphthongs',s:'ɔɪ',k:'boy',how:'Rounded “aw”, then glide to “ee”.',ex:['boy','choice','noise'],u:'u24'},
+ {g:'R vowels',s:'ɑr',k:'car',how:'Open /ɑ/, then slide straight into R.',ex:['car','park','heart'],u:'u25'},
+ {g:'R vowels',s:'ɔr',k:'more',how:'Rounded “oh/aw”, then R.',ex:['four','short','door'],u:'u25'},
+ {g:'R vowels',s:'ɪr',k:'here',how:'Short /ɪ/, then R.',ex:['here','beard','near'],u:'u25'},
+ {g:'R vowels',s:'ɛr',k:'air',how:'/ɛ/, then R.',ex:['bear','care','there'],u:'u25'},
+ {g:'Stops',s:'p',k:'pen',how:'Lips closed, then release with a puff of air. No voice.',ar:'لا يوجد في العربية: باء بلا اهتزاز مع نفخة هواء.',ex:['pack','pig','happy'],u:'u1'},
+ {g:'Stops',s:'b',k:'big',how:'Lips closed, voice on (throat buzzes), no puff.',ex:['back','big','cab'],u:'u1'},
+ {g:'Stops',s:'t',k:'top',how:'Tongue tip on the ridge behind the top teeth, release with a puff. Changes a lot in American English (see ɾ and held T).',ar:'التاء الإنجليزية على اللثة وليست على الأسنان كالعربية.',ex:['top','attack','ten'],u:'u12'},
+ {g:'Stops',s:'d',k:'day',how:'Same place as T, with voice.',ex:['den','dock','bed']},
+ {g:'Stops',s:'k',k:'key',how:'Back of the tongue on the soft palate, release with a puff.',ex:['cap','cup','back']},
+ {g:'Stops',s:'g',k:'go',how:'Same place as K, with voice.',ex:['get','big','bag']},
+ {g:'Stops',s:'ɾ',k:'water',how:'Flap T: one quick tap of the tongue tip, like a soft D, between vowels after a stress.',ar:'مثل الراء العربية المفردة أو دال خفيفة: <bdi dir="ltr">water ≈ وَدَر</bdi>.',ex:['water','city','better'],u:'u12'},
+ {g:'Stops',s:'ʔ',k:'button',how:'Held T: the air stops in the throat and the T is not released. Before N and at the end of words.',ar:'مثل الهمزة الساكنة: أوقف الهواء ولا تفجّر التاء.',ex:['button','mountain','certain'],u:'u12'},
+ {g:'Fricatives',s:'f',k:'fan',how:'Top teeth on the lower lip, blow. No voice.',ex:['fan','few','safe'],u:'u5'},
+ {g:'Fricatives',s:'v',k:'van',how:'Same as F, with the throat buzzing.',ar:'فاء مهتزة (ڤ).',ex:['van','very','save'],u:'u22'},
+ {g:'Fricatives',s:'θ',k:'think',how:'Tongue tip lightly between the teeth, blow. No voice.',ar:'مثل الثاء تماماً.',ex:['think','three','thank'],u:'u14'},
+ {g:'Fricatives',s:'ð',k:'this',how:'Same as /θ/, with voice. Used in the, this, that, they, then.',ar:'مثل الذال تماماً، لا تقلبها إلى دال أو زاي.',ex:['this','then','they'],u:'u14'},
+ {g:'Fricatives',s:'s',k:'see',how:'Tongue tip near the ridge behind the teeth, a thin stream of air. No voice.',ex:['sip','rice','price'],u:'u5'},
+ {g:'Fricatives',s:'z',k:'zoo',how:'Same as S, with buzz. Many -s endings are really Z.',ex:['zip','rise','eyes'],u:'u5'},
+ {g:'Fricatives',s:'ʃ',k:'she',how:'Lips pushed forward, tongue a little further back than S. No voice.',ar:'مثل الشين.',ex:['ship','sheep','wash'],u:'u23'},
+ {g:'Fricatives',s:'ʒ',k:'measure',how:'Same as SH, with buzz. Rare, mostly in the middle of words.',ar:'مثل الجيم الشامية.',ex:['measure','usual','vision'],u:'u23'},
+ {g:'Fricatives',s:'h',k:'hat',how:'Just breath, no friction in the throat. Lighter than ح or خ.',ar:'هاء خفيفة جداً، أخف من الحاء.',ex:['help','hot','here']},
+ {g:'Affricates',s:'tʃ',k:'chair',how:'T + SH in one sound: a stop, then a short SH.',ar:'ت وش معاً: "تش".',ex:['chair','watch','peach'],u:'u23'},
+ {g:'Affricates',s:'dʒ',k:'jeep',how:'D + ZH in one sound: the voiced CH.',ar:'الجيم الفصيحة.',ex:['jeep','judge','age'],u:'u23'},
+ {g:'Nasals',s:'m',k:'man',how:'Lips closed, sound through the nose.',ex:['man','map','simple']},
+ {g:'Nasals',s:'n',k:'no',how:'Tongue tip on the ridge, sound through the nose.',ex:['not','pen','ten']},
+ {g:'Nasals',s:'ŋ',k:'sing',how:'Back of the tongue up against the soft palate, sound through the nose. No G after it in sing, singer.',ar:'نون من الأنف بمؤخرة اللسان، بلا جيم أو غين بعدها.',ex:['sing','thing','rang'],u:'u14'},
+ {g:'Liquids and glides',s:'l',k:'light',how:'Clear L at the start of a word: tongue tip on the ridge.',ex:['light','look','late'],u:'u14'},
+ {g:'Liquids and glides',s:'ɫ',k:'feel',how:'Dark L at the end of a word or before a consonant: tip on the ridge and the back of the tongue raised.',ar:'لام مفخّمة قليلاً كما في "الله".',ex:['feel','milk','people'],u:'u14'},
+ {g:'Liquids and glides',s:'r',k:'red',how:'Tongue tip touches nothing; tongue bunched or tip curled up, lips a little rounded. No tap or trill.',ar:'ليست الراء العربية: لا ضربة ولا ترديد.',ex:['right','read','road'],u:'u7'},
+ {g:'Liquids and glides',s:'w',k:'we',how:'Lips rounded as for “oo”, then open into the vowel. Teeth touch nothing.',ar:'مثل الواو.',ex:['wet','west','word'],u:'u22'},
+ {g:'Liquids and glides',s:'j',k:'yes',how:'Tongue high and forward as for “ee”, then glide into the vowel. Written j in IPA, but it is a Y sound.',ar:'مثل الياء، وليست جيماً.',ex:['yet','yam','view'],u:'u23'}];
+/* ---------- course structure: modules group the units (ids never change, so saved progress stays) ---------- */
+const MODULES=[
+ {t:'Start here',d:'A 3-minute test to find your targets',ids:['test']},
+ {t:'Consonants',d:'P/B, F/V, W/V, CH/SH, TH, R, the American T',ids:['u1','u5','u22','u23','u14','u7','u12']},
+ {t:'Vowels',d:'Front, back, glides, diphthongs, R vowels',ids:['u2','u8','u3','u24','u25']},
+ {t:'Words',d:'Stress, suffixes, endings, silent letters, tricky words',ids:['u4','u26','u6','u17','u19','u27']},
+ {t:'Connected speech',d:'Rhythm, linking, reductions, compounds',ids:['u9','u13','u20','u11']},
+ {t:'Melody',d:'Intonation, thought groups, focus',ids:['u10','u15','u16']},
+ {t:'Real life',d:'Numbers, abbreviations, medical words',ids:['u18','u21']},
+ {t:'Phonetics',d:'Read the IPA (see also the Sounds tab)',ids:['u28']}];
+const UBY=Object.fromEntries(UNITS.map(u=>[u.id,u]));
+const COURSE=MODULES.flatMap(m=>m.ids).filter(id=>id!=='test').map(id=>UBY[id]).filter(Boolean);
+/* practice days (local YYYY-MM-DD) for the week dots; kept for 60 days */
+const dayStr=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function markDay(){S.days=S.days||[];const t=dayStr();if(!S.days.includes(t))S.days.push(t);S.days=S.days.slice(-60);save()}
 
 /* ---------- storage (scores and settings only — no audio, ever) ---------- */
 const KEY='pronounce-v1';
@@ -451,7 +584,7 @@ function reviewStart(){
  const byIt=new Map(due.map(d=>[d.it,d]));
  lcRound(due.map(d=>d.it),{title:'Review',stepN:1,count:due.length,onEnd:r=>{
   revUpdate(r.log.map(x=>({key:(byIt.get(x.it)||{}).key,right:x.right})));
-  S.revDone=(S.revDone||0)+1;save();
+  S.revDone=(S.revDone||0)+1;save();markDay();
   const left=revDue().length,pct=Math.round(100*r.ok/r.n);
   h(`<h2>Review done</h2><div class="card"><div class="res"><span>Right this time</span><b>${r.ok}/${r.n}</b></div><div class="bar" style="margin:6px 0 12px"><span style="width:${pct}%"></span></div>
   <p class="small" style="margin:0">Items you got right come back in a few days, then less often, until they stick. Misses come back tomorrow.${left?' '+left+' more are due now.':''}</p></div>
@@ -512,7 +645,7 @@ async function lwStart(round={n:0,ok:0,tot:0}){
   $('mic').append(micButton('Record',url=>{if(!live(my))return;clip=url;['mine','ab'].forEach(id=>$(id).disabled=false);playMine(url)},9000));
   $('mine').onclick=()=>playMine(clip);
   $('ab').onclick=async()=>{await speak(s,{kv});if(live(my)&&clip){await wait(300);await playMine(clip)}};
-  const finish=()=>{round.n++;S.lw=S.lw||{n:0,ok:0,tot:0};S.lw.n++;S.lw.ok+=nOk;S.lw.tot+=keyW.length;save()};
+  const finish=()=>{round.n++;S.lw=S.lw||{n:0,ok:0,tot:0};S.lw.n++;S.lw.ok+=nOk;S.lw.tot+=keyW.length;save();markDay()};
   $('nx').onclick=()=>{finish();lwStart(round)};
   $('fin').onclick=()=>{finish();dropClips();
    h(`<h2>Listen &amp; write done</h2><div class="card"><div class="res"><span>Sentences</span><b>${round.n}</b></div><div class="res"><span>Words caught</span><b>${round.ok}/${round.tot}</b></div></div><div class="banner">Your recordings have been deleted.</div><button class="pri" id="h" style="width:100%">Home</button>`);$('h').onclick=home};
@@ -543,7 +676,7 @@ const lastPct=id=>{const h=((S.units[id]||{}).hist||[]).slice(-1)[0];if(!h||!h.l
 /* what to practise next: the test first, then units the test flagged, then new units in order, then the weakest recent score */
 function nextUp(){
  if(!S.test)return {u:UNITS[0],why:'Start here: 3 minutes to find your targets'};
- const units=UNITS.filter(u=>!u.kind),n=u=>(S.units[u.id]||{}).sessions||0;
+ const units=COURSE,n=u=>(S.units[u.id]||{}).sessions||0;
  const weak=Object.entries(S.test.byUnit||{}).filter(([,v])=>v.ok<v.n).map(([id])=>id);
  const flagged=units.find(u=>weak.includes(u.id)&&n(u)<3);
  if(flagged)return {u:flagged,why:'Your placement test flagged this one'};
@@ -554,17 +687,84 @@ function nextUp(){
  const least=units.slice().sort((a,b)=>n(a)-n(b))[0];
  return {u:least,why:'Practised least so far'};
 }
-function home(){
+/* ---------- home: four tabs ---------- */
+let TAB=S.tab||'today';
+const TABS=[['today','◉','Today'],['course','☰','Course'],['sounds','ʃ','Sounds'],['settings','⚙','Settings']];
+function unitBtn(u){const b=document.createElement('button');b.className='unit';const n=(S.units[u.id]||{}).sessions||0;const pc=lastPct(u.id);const done=u.id==='test'?(S.test?'done '+S.test.score:'start here'):n?n+(n===1?' session':' sessions')+(pc!==null?' · '+pc+'%':''):'new';b.innerHTML=`<span><b>${esc(u.title)}</b><span class="mute">${esc(u.sub)}</span></span><span class="pill">${done}</span>`;b.onclick=()=>u.kind==='test'?testStart():ruleCard(u);return b}
+function home(tab){
  dropClips();
+ if(tab&&TABS.some(t=>t[0]===tab)){TAB=tab;S.tab=tab;save()}
+ const nav='<nav class="nav">'+TABS.map(([k,i,l])=>`<button data-t="${k}" class="${k===TAB?'on':''}"><span class="ni">${i}</span>${l}</button>`).join('')+'</nav>';
+ const my=h(`<div id="tab"></div>${nav}`);
+ app.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>home(b.dataset.t));
+ const T=$('tab');
+ ({today:tabToday,course:tabCourse,sounds:tabSounds,settings:tabSettings})[TAB](T,my);
+}
+function tabToday(T){
  const t=S.test;
  let tgt='';
- if(t){const weak=Object.entries(t.byUnit).filter(([u,v])=>v.ok<v.n).map(([u])=>UNIT_NAMES[u]||u);tgt=`<div class="card small"><b>Your targets from the test:</b> ${weak.length?esc(weak.join(' · ')):'none missed in listening — start with P vs B anyway and listen to your own recording.'}</div>`}
- const my=h(`<h1>Pronounce</h1><p class="mute">American accent, 10–15 minutes a day. Hear it → say it → use it.</p>
- <div class="banner">Your voice recordings stay in this page's memory and are deleted when you leave or close it. Nothing is saved.</div>
- ${tgt}<div id="nextup"></div><div class="row" id="extra"></div><div id="list"></div>
- <details class="card small"><summary>Settings: voices and speech check</summary><p style="margin:10px 0 4px"><b>Voices</b></p><p class="mute" style="margin:0 0 8px">Tap ▶ to hear one. Untick any voice that sounds odd; it won't be used.</p><div id="vl"></div><hr style="border:0;border-top:1px solid var(--line);margin:12px 0"><label class="toggle"><input type="checkbox" id="nf" ${S.nf?'checked':''}> Noise filter for recording</label><p class="mute" style="margin:6px 0 0">Leave off for the clearest recording. Turn on only in a noisy place; it can make your voice sound muffled.</p><hr style="border:0;border-top:1px solid var(--line);margin:12px 0"><label class="toggle"><input type="checkbox" id="sr" ${S.sr?'checked':''} ${SR?'':'disabled'}> Rough speech check: let Chrome guess which word it heard</label>
- <p class="mute" style="margin:6px 0 0">Optional, and only a rough hint: Chrome writes down the word you most likely meant, so it can miss small sound errors or flag good attempts. Trust your ears first: compare your recording with the model. When you tap “Check”, Chrome sends that one attempt to Google's speech service to turn it into text. Recordings you play back never leave the phone.${SR?'':' (Not available in this browser.)'}</p></details>
- <p class="mute small">Lessons follow zAmericanEnglish's phonetics and accent courses, reordered for Arabic speakers. Hum-the-melody, Listen &amp; write and the warm-up are modelled on the imitation methods Rachel's English teaches (original exercises, not her material). Audio: American voices made with the free Kokoro-82M model (Apache-2.0), plus US recordings from the Free Dictionary API (Wiktionary contributors, CC BY-SA) when available. Your phone's voices are used only if a file is missing.</p>`);
+ if(t){const weak=Object.entries(t.byUnit).filter(([u,v])=>v.ok<v.n).map(([u])=>UNIT_NAMES[u]||u);tgt=`<div class="card small"><b>Your targets from the test:</b> ${weak.length?esc(weak.join(' · ')):'none missed in listening. Work through the course in order, and listen closely to your own recordings.'}</div>`}
+ const started=COURSE.filter(u=>(S.units[u.id]||{}).sessions).length,total=COURSE.reduce((a,u)=>a+((S.units[u.id]||{}).sessions||0),0);
+ const days=S.days||[],wk=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return dayStr(d)});
+ T.innerHTML=`<h1>Pronounce</h1><p class="mute">American accent, 10–15 minutes a day. Hear it → say it → use it.</p>
+ ${tgt}<div id="nextup"></div><div class="row" id="extra"></div>
+ <div class="card small"><div class="top"><b>This week</b><span class="wk">${wk.map(d=>`<i class="${days.includes(d)?'on':''}" title="${d}"></i>`).join('')}</span></div>
+ <p class="mute" style="margin:8px 0 0">${started} of ${COURSE.length} units started · ${total} session${total===1?'':'s'} in all. Gains usually show after about 5 weeks of steady practice.</p></div>
+ <details class="card small"><summary>How to practise</summary><ol style="padding-left:20px;margin:10px 0 0">
+ <li><b>Every day:</b> do the <b>Next up</b> session (about 10 minutes). It moves through the course in order and brings back your weak units.</li>
+ <li><b>When Review shows items due</b>, do it first: it's 2 minutes and makes the sounds you missed stick.</li>
+ <li><b>Two or three times a week:</b> Listen &amp; write a few sentences. It trains your ear for fast, reduced speech.</li>
+ <li><b>In every Say step</b>, record and compare honestly. Your ear is the judge; hum the melody before you speak.</li>
+ <li><b>When a symbol or sound confuses you</b>, open the <b>Sounds</b> tab: every American sound with its symbol, mouth position and examples.</li>
+ <li>Repeat units: the second and third sessions are where the habit forms.</li></ol></details>
+ <div class="banner small">Your voice recordings stay in this page's memory and are deleted when you leave or close it. Nothing is saved.</div>`;
+ const nu=nextUp(),nb=document.createElement('button');nb.className='acc next';
+ nb.innerHTML=`<small>Next up</small><b>${esc(nu.u.title)}</b><small>${esc(nu.why)}</small>`;
+ nb.onclick=()=>nu.u.kind==='test'?testStart():ruleCard(nu.u);$('nextup').append(nb);
+ const ex=$('extra'),due=revDue().length;
+ const rb=document.createElement('button');rb.className=due?'acc':'ghost';rb.style.whiteSpace='normal';rb.innerHTML=due?`↻ Review · ${due} due`:'↻ Review';rb.disabled=!due;rb.onclick=reviewStart;
+ const lb=document.createElement('button');lb.className='ghost';lb.style.whiteSpace='normal';lb.textContent='✎ Listen & write';lb.onclick=()=>lwStart();
+ ex.append(rb,lb);
+ const tot=Object.keys(S.rev||{}).length;const p=document.createElement('p');p.className='mute small';p.style.cssText='width:100%;margin:0';p.textContent=due?'Sounds you missed before, due again today.':tot?tot+' missed item'+(tot>1?'s':'')+' waiting; the next comes back '+(()=>{const d=Math.round((Math.min(...Object.values(S.rev).map(r=>r.due))-today0())/DAY);return d<=1?'tomorrow':'in '+d+' days'})()+'.':'Review fills up with what you miss in Hear.';ex.append(p);
+}
+function tabCourse(T){
+ const nu=nextUp().u;
+ T.innerHTML=`<h1>Course</h1><p class="mute">${COURSE.length} units in ${MODULES.length-1} modules. Do them in order, or jump to what you need.</p><div id="mods"></div>
+ <p class="mute small">Lessons follow zAmericanEnglish's phonetics and accent courses, reordered for Arabic speakers, plus units from Clear Speech, Iowa State, Baruch College and clinical research. Each unit links to Rachel's English videos on the same topic.</p>`;
+ const box=$('mods');
+ MODULES.forEach((m,mi)=>{const us=m.ids.map(id=>UBY[id]).filter(Boolean);const st=us.filter(u=>u.kind==='test'?S.test:(S.units[u.id]||{}).sessions).length;
+  const d=document.createElement('details');d.className='card mod';if(us.includes(nu)||(!S.test&&mi===0))d.open=true;
+  d.innerHTML=`<summary><span><b>${mi?mi+'. ':''}${esc(m.t)}</b><span class="mute small" style="display:block;font-weight:400">${esc(m.d)}</span></span><span class="pill">${st}/${us.length}</span></summary>`;
+  us.forEach(u=>d.append(unitBtn(u)));box.append(d)});
+}
+function tabSounds(T){
+ T.innerHTML=`<h1>Sounds</h1><p class="mute">Every sound of American English, written in IPA. Tap one to hear examples and see how to make it.</p><div id="sg"></div>`;
+ const box=$('sg');let g=null,grid=null;
+ SOUNDS.forEach((s,i)=>{if(s.g!==g){g=s.g;const hd=document.createElement('p');hd.className='small';hd.style.margin='16px 0 6px';hd.innerHTML=`<b>${esc(g)}</b>`;box.append(hd);grid=document.createElement('div');grid.className='sgrid';box.append(grid)}
+  const b=document.createElement('button');b.className='snd';b.innerHTML=`<b>${esc(s.s)}</b><span>${esc(s.k)}</span>`;b.onclick=()=>soundCard(i);grid.append(b)});
+}
+function soundCard(i){
+ const s=SOUNDS[i],u=s.u&&UBY[s.u];
+ h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">${esc(s.g)}</span></div>
+ <div class="card" style="text-align:center"><div class="big" style="font-size:64px;margin:0">/${esc(s.s)}/</div><p style="font-size:20px;margin:0">as in <b>${esc(s.k)}</b></p></div>
+ <div class="card"><p style="margin:0 0 8px"><b>How to make it</b></p><p style="margin:0">${esc(s.how)}</p>${s.ar?`<div class="ar" style="margin-top:10px">${s.ar}</div>`:''}</div>
+ <div class="card"><p style="margin:0 0 8px"><b>Examples</b> <span class="mute small">(tap to hear)</span></p><div class="row" id="ex"></div></div>
+ ${u?'<button class="pri" id="pu" style="width:100%"></button>':''}
+ <p class="small" style="text-align:center"><a href="https://www.youtube.com/@rachelsenglish/search?query=${encodeURIComponent(s.k+' '+s.s+' sound')}" target="_blank" rel="noopener">Rachel's English: videos on this sound</a></p>
+ <div class="row"><button class="ghost" id="pv" ${i?'':'disabled'}>‹ Previous</button><button class="ghost" id="nx" ${i<SOUNDS.length-1?'':'disabled'}>Next ›</button></div>`);
+ $('q').onclick=()=>home('sounds');
+ s.ex.forEach(w=>{const b=document.createElement('button');b.textContent='▶ '+w;b.onclick=()=>playWord(w,null,{human:false});$('ex').append(b)});
+ if(u){$('pu').textContent='Practise it: '+u.title;$('pu').onclick=()=>ruleCard(u)}
+ $('pv').onclick=()=>soundCard(i-1);$('nx').onclick=()=>soundCard(i+1);
+}
+function tabSettings(T,my){
+ T.innerHTML=`<h1>Settings</h1>
+ <div class="card small"><p style="margin:0 0 4px"><b>Voices</b></p><p class="mute" style="margin:0 0 8px">Tap ▶ to hear one. Untick any voice that sounds odd; it won't be used.</p><div id="vl"></div></div>
+ <div class="card small"><label class="toggle"><input type="checkbox" id="nf" ${S.nf?'checked':''}> Noise filter for recording</label><p class="mute" style="margin:6px 0 0">Leave off for the clearest recording. Turn on only in a noisy place; it can make your voice sound muffled.</p></div>
+ <div class="card small"><label class="toggle"><input type="checkbox" id="sr" ${S.sr?'checked':''} ${SR?'':'disabled'}> Rough speech check: let Chrome guess which word it heard</label>
+ <p class="mute" style="margin:6px 0 0">Optional, and only a rough hint: Chrome writes down the word you most likely meant, so it can miss small sound errors or flag good attempts. Trust your ears first: compare your recording with the model. When you tap “Check”, Chrome sends that one attempt to Google's speech service to turn it into text. Recordings you play back never leave the phone.${SR?'':' (Not available in this browser.)'}</p></div>
+ <div class="banner small">Your voice recordings stay in this page's memory and are deleted when you leave or close it. Only scores and settings are saved, on this phone.</div>
+ <p class="mute small">Lessons follow zAmericanEnglish's phonetics and accent courses, reordered for Arabic speakers. Hum-the-melody, Listen &amp; write and the warm-up are modelled on the imitation methods Rachel's English teaches (original exercises, not her material). Audio: American voices made with the free Kokoro-82M model (Apache-2.0), plus US recordings from the Free Dictionary API (Wiktionary contributors, CC BY-SA) when available. Your phone's voices are used only if a file is missing.</p>`;
  $('sr').onchange=e=>{S.sr=e.target.checked;save()};
  $('nf').onchange=e=>{S.nf=e.target.checked;save()};
  KO_READY.then(()=>{if(!live(my))return;const vl=$('vl');const vs=Object.keys(KO.happy||{});if(!vs.length){vl.textContent='Voice files not loaded.';return}
@@ -574,17 +774,6 @@ function home(){
    b.onclick=()=>{const m=KO['Pay attention.']||{};playUrl(m[v]||KO.happy[v])};
    r.querySelector('input').onchange=e=>{S.off=(S.off||[]).filter(x=>x!==v);if(!e.target.checked)S.off.push(v);save()};
    r.append(b);vl.append(r)})});
- const nu=nextUp(),nb=document.createElement('button');nb.className='acc next';
- nb.innerHTML=`<small>Next up</small><b>${esc(nu.u.title)}</b><small>${esc(nu.why)}</small>`;
- nb.onclick=()=>nu.u.kind==='test'?testStart():ruleCard(nu.u);$('nextup').append(nb);
- {const ex=$('extra'),due=revDue().length;
-  const rb=document.createElement('button');rb.className=due?'acc':'ghost';rb.style.whiteSpace='normal';rb.innerHTML=due?`↻ Review · ${due} due`:'↻ Review';rb.disabled=!due;rb.title=due?'':'Nothing due: missed listening items show up here';rb.onclick=reviewStart;
-  const lb=document.createElement('button');lb.className='ghost';lb.style.whiteSpace='normal';lb.textContent='✎ Listen & write';lb.onclick=()=>lwStart();
-  ex.append(rb,lb);
-  const tot=Object.keys(S.rev||{}).length;const p=document.createElement('p');p.className='mute small';p.style.cssText='width:100%;margin:0';p.textContent=due?'Sounds you missed before, due again today.':tot?tot+' missed item'+(tot>1?'s':'')+' waiting; the next comes back '+(()=>{const d=Math.min(...Object.values(S.rev).map(r=>r.due));return Math.round((d-today0())/DAY)<=1?'tomorrow':'in '+Math.round((d-today0())/DAY)+' days'})()+'.':'Review fills up with what you miss in Hear.';ex.append(p)}
- const list=$('list');
- UNITS.forEach(u=>{const b=document.createElement('button');b.className='unit';const n=(S.units[u.id]||{}).sessions||0;const pc=lastPct(u.id);const done=u.id==='test'?(S.test?'done '+S.test.score:'start here'):n?n+(n===1?' session':' sessions')+(pc!==null?' · '+pc+'%':''):'new';b.innerHTML=`<span><b>${esc(u.title)}</b><span class="mute">${esc(u.sub)}</span></span><span class="pill">${done}</span>`;b.onclick=()=>u.kind==='test'?testStart():ruleCard(u);list.append(b)});
- const soon=document.createElement('p');soon.className='mute small';soon.textContent='Repeat your weakest units: about 5 weeks of steady practice is when gains usually show.';list.append(soon);
 }
 
 /* ---------- Hear: listen & choose ---------- */
@@ -706,7 +895,7 @@ function done(u,res){
  const st=S.units[u.id]||{sessions:0,hist:[]};st.sessions++;
  const srHits=res.sr.length?res.sr.filter(x=>x.hit).length:null;
  st.hist=(st.hist||[]).concat({d:new Date().toLocaleDateString(),lc:res.lc.ok+'/'+res.lc.n,sr:srHits===null?null:srHits+'/'+res.sr.length,good:res.self.filter(x=>x.k==='good').length}).slice(-30);
- S.units[u.id]=st;save();
+ S.units[u.id]=st;save();markDay();
  revUpdate(res.lc.log.map(x=>({key:revKey(u,x.it),right:x.right})));
  const missed=res.lc.log.filter(x=>!x.right).map(x=>x.target);
  const pct=Math.round(100*res.lc.ok/res.lc.n);
