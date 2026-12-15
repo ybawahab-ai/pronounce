@@ -437,7 +437,7 @@ function mastery(id){const st=S.units[id];if(!st||!st.sessions)return 'new';cons
 const MLABEL={new:'new',started:'started',good:'good',mastered:'★ mastered'};
 /* ear challenge: 20 mixed listening items from units you've started, best score kept */
 function challengeStart(){
- const us=COURSE.filter(u=>(S.units[u.id]||{}).sessions);const pool=(us.length?us:COURSE.slice(0,3)).flatMap(u=>(u.hear||u.pairs).filter(it=>Array.isArray(it)||!it.noaudio));
+ const audio=u=>(u.hear||u.pairs||[]).filter(it=>Array.isArray(it)||!it.noaudio);const us=COURSE.filter(u=>(S.units[u.id]||{}).sessions&&audio(u).length);const pool=(us.length?us:COURSE.slice(0,3)).flatMap(audio);
  const items=shuffle(pool).slice(0,20);
  lcRound(items,{title:'Ear challenge',stepN:1,count:20,onEnd:r=>{
   const prev=S.best||0;S.best=Math.max(prev,r.ok);logDay('c',r.ok);save();
@@ -844,7 +844,7 @@ function tabSettings(T,my){
 
 /* ---------- Hear: listen & choose ---------- */
 function lcRound(items,{title,stepN,onEnd,count}){
- const trials=[];const pool=shuffle(items);while(trials.length<count)trials.push(...shuffle(pool));trials.length=count;
+ const trials=[];const pool=shuffle(items);if(!pool.length)return home();while(trials.length<count)trials.push(...shuffle(pool));trials.length=count;
  let i=0,ok=0;const log=[];
  const next=async()=>{
   if(i>=trials.length)return onEnd({ok,n:trials.length,log});
