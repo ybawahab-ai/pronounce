@@ -70,6 +70,9 @@ details.card[open]>summary::after{content:'–'}
 .next small{display:block;font-weight:400;font-size:14px;opacity:.85}
 .next b{display:block;font-size:21px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.mel{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
+.mel .dum{color:var(--acc);font-size:17px}
+.mel .da{color:var(--mute);font-size:13px}
 .chips button{min-height:40px;padding:6px 12px;font-size:15px;white-space:normal;text-align:left}
 </style>
 </head>
@@ -263,6 +266,9 @@ const UNITS=[
 const TEST_PAIRS=[['pin','bin'],['pack','back'],['bit','bet'],['ship','sheep'],['bad','bed'],['late','let'],['coat','cot'],['fan','van'],['rice','rise'],['pull','bull'],['live','leave'],['gate','get']];
 const TEST_MAP={pin:'u1',pack:'u1',pull:'u1',bit:'u2',ship:'u2',bad:'u2',live:'u2',late:'u3',gate:'u3',coat:'u3',fan:'u5',rice:'u5'};
 const UNIT_NAMES={u1:'P vs B',u2:'Short front vowels',u3:'"ay" and "oh" glides',u5:'F vs V, S vs Z'};
+/* search terms for Rachel's English (YouTube channel) per unit: we link to a channel search, not copied content */
+const RQ={u1:'P vs B',u2:'IH vs EE vowels',u3:'AY diphthong OH diphthong',u4:'word stress schwa',u5:'F vs V',u6:'ED endings',u7:'American R',u8:'UH vs AH vowels',u9:'sentence stress rhythm',u10:'can can\'t intonation',u11:'compound words stress',u12:'Flap T Stop T',u13:'linking words',u14:'TH sound',u15:'thought groups',u16:'contrastive stress',u17:'S ending Z sound',u18:'thirteen thirty',u19:'silent letters',u20:'gonna wanna reductions',u21:'medical words pronunciation'};
+const rlink=u=>RQ[u.id]?`<a href="https://www.youtube.com/@rachelsenglish/search?query=${encodeURIComponent(RQ[u.id])}" target="_blank" rel="noopener">Rachel's English: “${esc(RQ[u.id])}”</a>`:'';
 const PARAGRAPH='Please call Stella. Ask her to bring these things with her from the store: six spoons of fresh snow peas, five thick slabs of blue cheese, and maybe a snack for her brother Bob.';
 
 /* ---------- storage (scores and settings only — no audio, ever) ---------- */
@@ -375,6 +381,163 @@ function speedCtl(){const w=document.createElement('div');w.className='speed';[[
 const vlink=([t,id])=>`<a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener">${esc(t)}</a>`;
 const quit=()=>{const q=$('q');if(q)q.onclick=home};
 
+/* ---------- melody: hum the stress pattern first (da-DUM), then say the words on the same tune ---------- */
+/* stress marks come from the CAPS in each item's "show" line: a part with 2+ capitals is strong, everything else is weak */
+const SHOW={};UNITS.forEach(u=>(u.say||[]).forEach(x=>{if(typeof x!=='string')SHOW[x.t]=x.show}));
+function melodyOf(show){
+ if(!show)return null;
+ const rise=/↗/.test(show)&&!/↘/.test(show);
+ const t=show.replace(/\s—.*$/,'').replace(/\([^)]*\)/g,' ').replace(/[“”"↗↘.,!?:;]/g,' ').replace(/\/\//g,' | ');
+ const beats=[];
+ t.split(/\s+/).filter(Boolean).forEach(w=>{
+  if(w==='|'){beats.push({p:1});return}
+  w.split(/[·]|-(?=[A-Za-zə])/).filter(x=>/[A-Za-zə]/.test(x)).forEach(part=>{
+   const m=part.match(/^([a-zə]*)([A-Z][^a-zə]*)([a-zə].*)?$/);
+   if(m&&m[2].replace(/[^A-Z]/g,'').length>=2){if(/[aeiouyə]/.test(m[1]))beats.push({s:0,w:m[1]});beats.push({s:1,w:m[2]});if(m[3]&&/[aeiouyə]/.test(m[3]))beats.push({s:0,w:m[3]})}
+   else beats.push({s:0,w:part});
+  })});
+ if(!beats.some(b=>b.s))return null;
+ return {beats,rise};
+}
+function melodyHtml(m){return m.beats.map(b=>b.p?'<span class="mute">|</span>':b.s?'<b class="dum">DUM</b>':'<span class="da">da</span>').join(' ')+(m.rise?' <span class="mute">↗</span>':' <span class="mute">↘</span>')}
+/* synthesised hum: weak beats short, low and flat; strong beats long with an up-and-down pitch shape; gentle fall (or rise) at the end */
+function hum(m){
+ stopAudio();
+ try{
+  ACX=ACX||new (window.AudioContext||window.webkitAudioContext)();if(ACX.state==='suspended')ACX.resume();
+  const o=ACX.createOscillator(),f=ACX.createBiquadFilter(),g=ACX.createGain();o.type='triangle';f.type='lowpass';f.frequency.value=900;
+  o.connect(f).connect(g).connect(ACX.destination);
+  let t=ACX.currentTime+.05;const base=190;g.gain.setValueAtTime(0,t);o.frequency.setValueAtTime(base,t);
+  const real=m.beats.filter(b=>!b.p),last=real[real.length-1];let k=0,lastStrong=real.map(b=>b.s).lastIndexOf(1);
+  m.beats.forEach(b=>{
+   if(b.p){t+=.28;return}
+   const p=base*(1-.025*k),idx=k++,isLast=b===last;
+   if(b.s){const d=.34;o.frequency.setValueAtTime(p,t);o.frequency.linearRampToValueAtTime(p*1.32,t+d*.45);
+    o.frequency.linearRampToValueAtTime(isLast||idx===lastStrong&&!m.rise?p*.82:p*.98,t+d);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.55,t+.03);g.gain.setValueAtTime(.55,t+d-.05);g.gain.linearRampToValueAtTime(0,t+d);t+=d+.04}
+   else{const d=.15,q=isLast&&m.rise?p*1.45:(idx>lastStrong&&!m.rise?p*.78:p*.92);o.frequency.setValueAtTime(q,t);
+    if(isLast&&m.rise){o.frequency.setValueAtTime(p,t);o.frequency.linearRampToValueAtTime(q,t+.3)}
+    const dd=isLast&&m.rise?.3:d;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+.02);g.gain.setValueAtTime(.3,t+dd-.03);g.gain.linearRampToValueAtTime(0,t+dd);t+=dd+.04}
+  });
+  o.start();o.stop(t+.05);
+  return new Promise(res=>{const a={pause(){try{o.stop()}catch(e){}},_done:res};CUR=a;o.onended=()=>{if(CUR===a)CUR=null;res()}});
+ }catch(e){return Promise.resolve()}
+}
+/* a small card: the da-DUM pattern + a Hum button; null if the item has no stress marks */
+function melodyCard(show){
+ const m=melodyOf(show);if(!m)return null;
+ const d=document.createElement('div');d.className='mel';
+ d.innerHTML=`<div class="top"><span class="small"><span class="mute">Melody:</span> ${melodyHtml(m)}</span></div><p class="mute small" style="margin:4px 0 8px">Hum the tune first, then say the words on the same tune.</p>`;
+ const b=document.createElement('button');b.className='ghost';b.textContent='♪ Hum it';b.style.width='100%';b.onclick=()=>hum(m);d.append(b);
+ return d;
+}
+
+/* ---------- spaced review of missed Hear items ---------- */
+/* S.rev[unitId:index] = {b: box 0-3, due: ms}; a miss puts the item in box 0 (due tomorrow); each right answer moves it up: 1, 3, 7, 14 days; after box 3 it graduates */
+const DAY=864e5,GAPS=[1,3,7,14];
+const today0=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()};
+function revKey(u,it){const a=u.hear||u.pairs||[];const k=a.indexOf(it);return k<0?null:u.id+':'+k}
+function revUpdate(entries){
+ S.rev=S.rev||{};
+ entries.forEach(({key,right})=>{if(!key)return;const r=S.rev[key];
+  if(!right)S.rev[key]={b:0,due:today0()+DAY};
+  else if(r&&r.due<=Date.now()){const b=r.b+1;if(b>=GAPS.length)delete S.rev[key];else S.rev[key]={b,due:today0()+GAPS[b]*DAY}}});
+ save();
+}
+function revItem(key){const [id,k]=key.split(':');const u=UNITS.find(x=>x.id===id);if(!u)return null;const it=(u.hear||u.pairs||[])[+k];return it?{u,it,key}:null}
+function revDue(){return Object.entries(S.rev||{}).filter(([,r])=>r.due<=Date.now()).sort((a,b)=>a[1].due-b[1].due).map(([k])=>revItem(k)).filter(Boolean)}
+function reviewStart(){
+ const due=revDue().slice(0,12);if(!due.length)return home();
+ const byIt=new Map(due.map(d=>[d.it,d]));
+ lcRound(due.map(d=>d.it),{title:'Review',stepN:1,count:due.length,onEnd:r=>{
+  revUpdate(r.log.map(x=>({key:(byIt.get(x.it)||{}).key,right:x.right})));
+  S.revDone=(S.revDone||0)+1;save();
+  const left=revDue().length,pct=Math.round(100*r.ok/r.n);
+  h(`<h2>Review done</h2><div class="card"><div class="res"><span>Right this time</span><b>${r.ok}/${r.n}</b></div><div class="bar" style="margin:6px 0 12px"><span style="width:${pct}%"></span></div>
+  <p class="small" style="margin:0">Items you got right come back in a few days, then less often, until they stick. Misses come back tomorrow.${left?' '+left+' more are due now.':''}</p></div>
+  <div class="row">${left?'<button class="acc" id="more">Review more</button>':''}<button class="pri" id="h">Home</button></div>`);
+  $('h').onclick=home;if(left)$('more').onclick=reviewStart}});
+}
+
+/* ---------- Listen & write: hear a sentence, write it down, mark the strong words, then imitate it ---------- */
+const norm=w=>w.toLowerCase().replace(/[’]/g,"'").replace(/[^a-z0-9']/g,'');
+function lwPool(){
+ const set=new Set();UNITS.forEach(u=>{(u.use||[]).forEach(x=>set.add(x));(u.say||[]).forEach(x=>{const t=typeof x==='string'?x:x.t;if(/\s/.test(t)&&/[.?!]$/.test(t))set.add(t)})});
+ return [...set].filter(t=>KO[t]&&t.split(' ').length>=3);
+}
+/* word-level match (longest common subsequence) so one missed word doesn't mark the rest wrong */
+function lcsMark(key,got){
+ const a=key.map(norm),b=got.map(norm),n=a.length,m=b.length,L=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+ for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=a[i]===b[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+ const ok=new Array(n).fill(false);let i=0,j=0;while(i<n&&j<m){if(a[i]===b[j]){ok[i]=true;i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else j++}
+ return ok;
+}
+async function lwStart(round={n:0,ok:0,tot:0}){
+ await KO_READY;
+ const pool=lwPool();if(!pool.length)return home();
+ const s=pick(pool),show=SHOW[s],keyW=s.split(' ');
+ const kos=koVoices(s),kv=kos.length?pick(kos):null;
+ const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">Sentence ${round.n+1}</span></div>
+ <h2>Listen &amp; write</h2><p class="mute">Play it as often as you like, then type exactly what you hear, small words too. This trains your ear for the quick, reduced words.</p>
+ <div class="card"><div class="top" style="margin-bottom:10px"><span class="mute small">Speed</span><span id="sp"></span></div>
+ <div class="row"><button class="pri" id="pl">▶ Play</button></div>
+ <textarea id="tx" rows="3" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="Type what you hear…" style="width:100%;margin-top:12px;font:inherit;font-size:18px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></textarea>
+ <div class="row" style="margin-top:10px"><button class="acc" id="ck">Check</button></div></div><div id="out"></div>`);
+ $('sp').append(speedCtl());quit();
+ const play=()=>speak(s,{kv});$('pl').onclick=play;play();
+ $('ck').onclick=()=>{
+  const got=$('tx').value.trim().split(/\s+/).filter(Boolean);if(!got.length){$('tx').focus();return}
+  const ok=lcsMark(keyW,got),nOk=ok.filter(Boolean).length;
+  round.tot+=keyW.length;round.ok+=nOk;
+  $('ck').disabled=true;$('tx').readOnly=true;
+  const out=$('out');
+  out.innerHTML=`<div class="card"><p class="small" style="margin:0 0 6px"><b>${nOk}/${keyW.length} words.</b> <span class="mute">${nOk===keyW.length?'Every word. Nice ear.':'Red words were missed or misheard: replay and listen for them.'}</span></p>
+  <p style="font-size:21px;font-weight:600;margin:0">${keyW.map((w,i)=>ok[i]?esc(w):`<span style="color:var(--bad);text-decoration:underline">${esc(w)}</span>`).join(' ')}</p></div>
+  ${show?`<div class="card" id="mk"><p class="small" style="margin:0 0 6px"><b>Now the strong words.</b> <span class="mute">Play it again and tap the words that sound longer, louder and higher.</span></p><div class="chips" id="ws"></div><div class="row" style="margin-top:10px"><button id="ans">Show answer</button></div><div id="key"></div></div>`:''}
+  <div class="card"><p class="small" style="margin:0 0 8px"><b>Imitate it.</b> <span class="mute">Copy the voice exactly: speed, melody, the quick small words. Record, then compare.</span></p><div id="mic"></div>
+  <div class="row" style="margin-top:10px"><button id="mine" disabled>▶ Me</button><button id="ab" disabled>▶ Both</button></div></div>
+  <div class="row"><button class="ghost" id="fin">Finish</button><button class="acc" id="nx">Next sentence</button></div>`;
+  if(show){
+   const strong=new Set();const sw=show.replace(/\([^)]*\)/g,'').split(/\s+/).filter(x=>/[A-Za-z]/.test(x));
+   /* a word is strong if its show form carries 2+ capitals */
+   const kStrong=keyW.map((w,i)=>{const x=sw[i]||'';return x.replace(/[^A-Z]/g,'').length>=2&&norm(x)===norm(w)});
+   const sameShape=sw.length===keyW.length;
+   const ws=$('ws');keyW.forEach((w,i)=>{const b=document.createElement('button');b.className='ghost';b.textContent=w;b.onclick=()=>{if(strong.has(i)){strong.delete(i);b.style.borderColor=''}else{strong.add(i);b.style.borderColor='var(--acc)'}};ws.append(b)});
+   $('ans').onclick=()=>{$('ans').disabled=true;
+    if(sameShape)[...ws.children].forEach((b,i)=>{const ks=kStrong[i],me=strong.has(i);b.disabled=true;b.style.opacity=1;b.style.fontWeight=ks?800:400;b.style.borderColor=ks&&me?'var(--ok)':ks?'var(--acc)':me?'var(--bad)':''});
+    const k=$('key');k.innerHTML=`<p style="font-size:19px;font-weight:600;margin:10px 0 4px">${esc(show)}</p>${sameShape?'<p class="mute small" style="margin:0">Green: you found it. Orange: a strong word you missed. Red: you marked a weak word.</p>':''}`;
+    const mc=melodyCard(show);if(mc)k.append(mc)};
+  }
+  let clip=null;
+  $('mic').append(micButton('Record',url=>{if(!live(my))return;clip=url;['mine','ab'].forEach(id=>$(id).disabled=false);playMine(url)},9000));
+  $('mine').onclick=()=>playMine(clip);
+  $('ab').onclick=async()=>{await speak(s,{kv});if(live(my)&&clip){await wait(300);await playMine(clip)}};
+  const finish=()=>{round.n++;S.lw=S.lw||{n:0,ok:0,tot:0};S.lw.n++;S.lw.ok+=nOk;S.lw.tot+=keyW.length;save()};
+  $('nx').onclick=()=>{finish();lwStart(round)};
+  $('fin').onclick=()=>{finish();dropClips();
+   h(`<h2>Listen &amp; write done</h2><div class="card"><div class="res"><span>Sentences</span><b>${round.n}</b></div><div class="res"><span>Words caught</span><b>${round.ok}/${round.tot}</b></div></div><div class="banner">Your recordings have been deleted.</div><button class="pri" id="h" style="width:100%">Home</button>`);$('h').onclick=home};
+  out.scrollIntoView({behavior:'smooth',block:'start'});
+ };
+}
+
+/* ---------- 1-minute warm-up (optional, before a session) ---------- */
+const WARM=[
+ ['Lip trill','Blow air through loose, closed lips so they flutter: “brrrr”. Slide the pitch up and down. It relaxes the lips and keeps the air moving.'],
+ ['Tongue stretch','Put the tongue tip behind your bottom front teeth and push the middle of the tongue forward and out. Hold, relax, repeat. A loose tongue makes R, L and the vowels easier.'],
+ ['Jaw drop','Let your jaw fall open, loose, then close. Yawn if it comes. American /ɑ/ and /æ/ need a lower jaw than most Arabic vowels.'],
+ ['Hum a slide','Hum “mmm” from low to high and back down, like a siren. Feel the buzz in your lips. This is the up-down shape of a strong syllable.']];
+function warmUp(u,i=0){
+ if(i>=WARM.length)return ruleCard(u);
+ const [t,d]=WARM[i];
+ const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">Warm-up ${i+1} / ${WARM.length}</span></div>
+ <h2>${esc(t)}</h2><div class="card"><p style="font-size:19px;margin:0">${esc(d)}</p><div class="big" id="tm">15</div>${i===3?'<button class="ghost" id="sl" style="width:100%">♪ Hear the slide</button>':''}</div>
+ <div class="row"><button class="ghost" id="sk">Skip warm-up</button><button class="acc" id="nx">Next</button></div>`);
+ quit();
+ $('sk').onclick=()=>ruleCard(u);$('nx').onclick=()=>warmUp(u,i+1);
+ if(i===3)$('sl').onclick=()=>hum({beats:[{s:1},{s:1},{s:1}],rise:false});
+ let n=15;const iv=setInterval(()=>{if(!live(my))return clearInterval(iv);n--;const tm=$('tm');if(tm)tm.textContent=n>0?n:'✓';if(n<=0)clearInterval(iv)},1000);
+}
+
 /* ---------- home ---------- */
 const lastPct=id=>{const h=((S.units[id]||{}).hist||[]).slice(-1)[0];if(!h||!h.lc)return null;const [a,b]=h.lc.split('/').map(Number);return b?Math.round(100*a/b):null};
 /* what to practise next: the test first, then units the test flagged, then new units in order, then the weakest recent score */
@@ -398,10 +561,10 @@ function home(){
  if(t){const weak=Object.entries(t.byUnit).filter(([u,v])=>v.ok<v.n).map(([u])=>UNIT_NAMES[u]||u);tgt=`<div class="card small"><b>Your targets from the test:</b> ${weak.length?esc(weak.join(' · ')):'none missed in listening — start with P vs B anyway and listen to your own recording.'}</div>`}
  const my=h(`<h1>Pronounce</h1><p class="mute">American accent, 10–15 minutes a day. Hear it → say it → use it.</p>
  <div class="banner">Your voice recordings stay in this page's memory and are deleted when you leave or close it. Nothing is saved.</div>
- ${tgt}<div id="nextup"></div><div id="list"></div>
+ ${tgt}<div id="nextup"></div><div class="row" id="extra"></div><div id="list"></div>
  <details class="card small"><summary>Settings: voices and speech check</summary><p style="margin:10px 0 4px"><b>Voices</b></p><p class="mute" style="margin:0 0 8px">Tap ▶ to hear one. Untick any voice that sounds odd; it won't be used.</p><div id="vl"></div><hr style="border:0;border-top:1px solid var(--line);margin:12px 0"><label class="toggle"><input type="checkbox" id="nf" ${S.nf?'checked':''}> Noise filter for recording</label><p class="mute" style="margin:6px 0 0">Leave off for the clearest recording. Turn on only in a noisy place; it can make your voice sound muffled.</p><hr style="border:0;border-top:1px solid var(--line);margin:12px 0"><label class="toggle"><input type="checkbox" id="sr" ${S.sr?'checked':''} ${SR?'':'disabled'}> Rough speech check: let Chrome guess which word it heard</label>
  <p class="mute" style="margin:6px 0 0">Optional, and only a rough hint: Chrome writes down the word you most likely meant, so it can miss small sound errors or flag good attempts. Trust your ears first: compare your recording with the model. When you tap “Check”, Chrome sends that one attempt to Google's speech service to turn it into text. Recordings you play back never leave the phone.${SR?'':' (Not available in this browser.)'}</p></details>
- <p class="mute small">Lessons follow zAmericanEnglish's phonetics and accent courses, reordered for Arabic speakers. Audio: American voices made with the free Kokoro-82M model (Apache-2.0), plus US recordings from the Free Dictionary API (Wiktionary contributors, CC BY-SA) when available. Your phone's voices are used only if a file is missing.</p>`);
+ <p class="mute small">Lessons follow zAmericanEnglish's phonetics and accent courses, reordered for Arabic speakers. Hum-the-melody, Listen &amp; write and the warm-up are modelled on the imitation methods Rachel's English teaches (original exercises, not her material). Audio: American voices made with the free Kokoro-82M model (Apache-2.0), plus US recordings from the Free Dictionary API (Wiktionary contributors, CC BY-SA) when available. Your phone's voices are used only if a file is missing.</p>`);
  $('sr').onchange=e=>{S.sr=e.target.checked;save()};
  $('nf').onchange=e=>{S.nf=e.target.checked;save()};
  KO_READY.then(()=>{if(!live(my))return;const vl=$('vl');const vs=Object.keys(KO.happy||{});if(!vs.length){vl.textContent='Voice files not loaded.';return}
@@ -414,6 +577,11 @@ function home(){
  const nu=nextUp(),nb=document.createElement('button');nb.className='acc next';
  nb.innerHTML=`<small>Next up</small><b>${esc(nu.u.title)}</b><small>${esc(nu.why)}</small>`;
  nb.onclick=()=>nu.u.kind==='test'?testStart():ruleCard(nu.u);$('nextup').append(nb);
+ {const ex=$('extra'),due=revDue().length;
+  const rb=document.createElement('button');rb.className=due?'acc':'ghost';rb.style.whiteSpace='normal';rb.innerHTML=due?`↻ Review · ${due} due`:'↻ Review';rb.disabled=!due;rb.title=due?'':'Nothing due: missed listening items show up here';rb.onclick=reviewStart;
+  const lb=document.createElement('button');lb.className='ghost';lb.style.whiteSpace='normal';lb.textContent='✎ Listen & write';lb.onclick=()=>lwStart();
+  ex.append(rb,lb);
+  const tot=Object.keys(S.rev||{}).length;const p=document.createElement('p');p.className='mute small';p.style.cssText='width:100%;margin:0';p.textContent=due?'Sounds you missed before, due again today.':tot?tot+' missed item'+(tot>1?'s':'')+' waiting; the next comes back '+(()=>{const d=Math.min(...Object.values(S.rev).map(r=>r.due));return Math.round((d-today0())/DAY)<=1?'tomorrow':'in '+Math.round((d-today0())/DAY)+' days'})()+'.':'Review fills up with what you miss in Hear.';ex.append(p)}
  const list=$('list');
  UNITS.forEach(u=>{const b=document.createElement('button');b.className='unit';const n=(S.units[u.id]||{}).sessions||0;const pc=lastPct(u.id);const done=u.id==='test'?(S.test?'done '+S.test.score:'start here'):n?n+(n===1?' session':' sessions')+(pc!==null?' · '+pc+'%':''):'new';b.innerHTML=`<span><b>${esc(u.title)}</b><span class="mute">${esc(u.sub)}</span></span><span class="pill">${done}</span>`;b.onclick=()=>u.kind==='test'?testStart():ruleCard(u);list.append(b)});
  const soon=document.createElement('p');soon.className='mute small';soon.textContent='Repeat your weakest units: about 5 weeks of steady practice is when gains usually show.';list.append(soon);
@@ -438,7 +606,7 @@ function lcRound(items,{title,stepN,onEnd,count}){
   if(opts.some(x=>x.length>10)||opts.length>4)o.classList.add('wd');
   if(!pair&&it.word)o.classList.add('wd');
   const ai=pair?opts.indexOf(target):it.ai;
-  opts.forEach((w,k)=>{const b=document.createElement('button');b.textContent=w;b.onclick=async()=>{if(answered||!live(my))return;answered=true;const right=k===ai;if(right)ok++;log.push({set:pair?it:[it.play||it.show],target:pair?target:(it.play||it.show),right,noaudio:!pair&&!!it.noaudio});b.classList.add(right?'right':'wrong');o.children[ai].classList.add('right');const fb=$('fb');fb.className='fb '+(right?'ok':'no');
+  opts.forEach((w,k)=>{const b=document.createElement('button');b.textContent=w;b.onclick=async()=>{if(answered||!live(my))return;answered=true;const right=k===ai;if(right)ok++;log.push({it,set:pair?it:[it.play||it.show],target:pair?target:(it.play||it.show),right,noaudio:!pair&&!!it.noaudio});b.classList.add(right?'right':'wrong');o.children[ai].classList.add('right');const fb=$('fb');fb.className='fb '+(right?'ok':'no');
    const nx=()=>{if(!live(my))return;const n=document.createElement('button');n.className='acc';n.style.width='100%';n.textContent='Next';n.onclick=()=>{i++;next()};$('nx').append(n)};
    if(!pair){fb.textContent=(right?'Right: ':'It was: ')+it.show;nx();if(!it.noaudio)await playWord(target,src);return}
    fb.textContent=right?'Right. Compare them, same voice:':'It was “'+target+'”. Compare them, same voice:';
@@ -464,9 +632,10 @@ function ruleCard(u){
  h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">Session ${st.sessions+1}</span></div>${steps(0)}
  <h2>${esc(u.title)}</h2>
  <div class="card"><ul class="rule">${u.rule.map(r=>`<li>${r}</li>`).join('')}</ul><div class="ar">${u.ar}</div></div>
- ${u.videos.length?`<div class="card small"><b>Watch (optional):</b> ${u.videos.map(vlink).join(' · ')}</div>`:''}${u.src?`<p class="mute small">${esc(u.src)}</p>`:''}
- <button class="pri" id="go" style="width:100%">Start · Hear</button>`);
+ ${u.videos.length||RQ[u.id]?`<div class="card small"><b>Watch (optional):</b> ${u.videos.map(vlink).concat(RQ[u.id]?[rlink(u)]:[]).join(' · ')}</div>`:''}${u.src?`<p class="mute small">${esc(u.src)}</p>`:''}
+ <div class="row"><button class="ghost" id="wu">1-min warm-up</button><button class="pri" id="go">Start · Hear</button></div>`);
  quit();
+ $('wu').onclick=()=>warmUp(u);
  $('go').onclick=()=>lcRound(u.hear||u.pairs,{title:'Hear: '+u.title,stepN:1,count:14,onEnd:r=>sayRound(u,{lc:r})});
 }
 
@@ -486,6 +655,7 @@ function sayRound(u,res){
   <button class="ghost" id="skip" style="width:100%;margin-top:6px;font-size:15px">Skip this one</button>`);
   quit();
   $('skip').onclick=()=>{i++;next()};
+  {const mc=melodyCard(show);if(mc)$('chk').before(mc)}
   let src=null,clip=null;
   const model=async()=>{src=await playWord(w,src||undefined)};
   $('model').onclick=model;model();
@@ -514,9 +684,10 @@ function useRound(u,res){
   <div class="card"><p style="font-size:22px;font-weight:600;margin:0 0 12px">${esc(s)}</p>
   <div class="top" style="margin-bottom:10px"><span class="mute small">Speed</span><span id="sp"></span></div>
   <div class="row"><button class="pri" id="loop">↻ Loop ×4</button><button id="once">▶ Once</button></div>
-  <div id="mic" style="margin-top:10px"></div><div class="row" style="margin-top:10px"><button id="mine" disabled>▶ Me</button><button id="ab" disabled>▶ Model, then me</button></div></div>
+  <div id="mic" style="margin-top:10px"></div><div class="row" style="margin-top:10px"><button id="mine" disabled>▶ Me</button><button id="ab" disabled>▶ Both</button></div></div>
   <button class="acc" id="nx" style="width:100%">${i<items.length-1?'Next sentence':'Finish'}</button>`);
   $('sp').append(speedCtl());
+  {const mc=melodyCard(SHOW[s]);if(mc)$('mic').before(mc)}
   quit();
   const v=VOICES.length?pick(VOICES):null;let kv=null,clip=null,run=0;
   KO_READY.then(()=>{const kos=koVoices(s);kv=kos.length?pick(kos):null});
@@ -536,6 +707,7 @@ function done(u,res){
  const srHits=res.sr.length?res.sr.filter(x=>x.hit).length:null;
  st.hist=(st.hist||[]).concat({d:new Date().toLocaleDateString(),lc:res.lc.ok+'/'+res.lc.n,sr:srHits===null?null:srHits+'/'+res.sr.length,good:res.self.filter(x=>x.k==='good').length}).slice(-30);
  S.units[u.id]=st;save();
+ revUpdate(res.lc.log.map(x=>({key:revKey(u,x.it),right:x.right})));
  const missed=res.lc.log.filter(x=>!x.right).map(x=>x.target);
  const pct=Math.round(100*res.lc.ok/res.lc.n);
  h(`${steps(3)}<h2>Session done</h2>
@@ -543,7 +715,7 @@ function done(u,res){
  ${srHits!==null?`<div class="res"><span>Speech check understood you</span><b>${srHits}/${res.sr.length}</b></div>`:''}
  ${res.self.length?`<div class="res"><span>Your own rating “good”</span><b>${res.self.filter(x=>x.k==='good').length}/${res.self.length}</b></div>`:''}
  ${missed.length?`<p class="small" style="margin:12px 0 0"><b>Missed when listening</b> <span class="mute">(tap to hear again)</span></p><div class="chips" id="miss"></div>`:''}</div>
- <div class="banner">Your recordings from this session have been deleted.</div>
+ ${missed.length?'<p class="mute small">Missed items go into your Review: they come back tomorrow, then a few days later, until they stick.</p>':''}<div class="banner">Your recordings from this session have been deleted.</div>
  <p class="mute small">Gains from this kind of practice usually show after about 5 weeks of steady use. Short daily sessions are enough.</p>
  <button class="pri" style="width:100%" id="h">Home</button>`);
  $('h').onclick=home;
