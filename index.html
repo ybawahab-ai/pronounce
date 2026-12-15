@@ -83,6 +83,11 @@ details.card[open]>summary::after{content:'–'}
 .snd span{font-size:13px;color:var(--mute);font-weight:400}
 .wk{display:flex;gap:5px}.wk i{width:14px;height:14px;border-radius:50%;background:var(--line)}.wk i.on{background:var(--ok)}
 details.mod>summary{gap:10px}details.mod{padding:14px 12px}details.mod .unit{margin:8px 0 0;padding:12px}
+.planrow{display:flex;gap:10px;align-items:center;width:100%;text-align:left;white-space:normal;background:transparent;border:1px solid var(--line);margin:6px 0 0;min-height:44px;padding:8px 12px;font-size:15px}
+.planrow .ck{font-weight:800;color:var(--mute)}.planrow.ok{opacity:.75}.planrow.ok .ck{color:var(--ok)}
+.pill.m-good{background:light-dark(#dff3e8,#173a2a);color:var(--ok)}.pill.m-mastered{background:var(--ok);color:var(--bg)}
+.snd.m-started{border-color:var(--acc)}.snd.m-good{border-color:var(--ok)}.snd.m-mastered{border-color:var(--ok);background:light-dark(#dff3e8,#173a2a)}
+.legend{display:flex;gap:6px;align-items:center;flex-wrap:wrap;color:var(--mute)}.lg{display:inline-block;width:14px;height:14px;border-radius:4px;border:2px solid var(--line);margin-left:6px}.lg.m-started{border-color:var(--acc)}.lg.m-good{border-color:var(--ok)}.lg.m-mastered{border-color:var(--ok);background:light-dark(#dff3e8,#173a2a)}
 .chips button{min-height:40px;padding:6px 12px;font-size:15px;white-space:normal;text-align:left}
 </style>
 </head>
@@ -103,6 +108,7 @@ const RD=(t,opts,a,full)=>({play:t,opts,ai:a,hint:t,show:full,q:'What does the s
 const FO=(ctx,ans,k)=>{const w=ans.replace(/[.?!]$/,'').split(' ');return {noaudio:true,ctx,opts:w,ai:k,hint:'',show:w.map((x,j)=>j===k?x.toUpperCase():x).join(' '),q:'Read the exchange. Which word in the reply should be strong?'}};
 const ST=(t,syl,s)=>({play:t,opts:syl,ai:s,hint:t,stress:true,show:syl.map((x,j)=>j===s?x.toUpperCase():x).join('·')});
 const IP=(w,opts,a)=>({play:w,opts,ai:a,hint:w,show:w+' = '+opts[a],q:'Which transcription matches what you heard?'});
+const GF=(s,gap,opts,a)=>({play:s,opts,ai:a,hint:gap,show:s,q:'Which small word fills the gap?'});
 const UNITS=[
  {id:'test',title:'Placement test',sub:'3 minutes · find your targets',kind:'test'},
  {id:'u1',title:'P vs B',sub:'Puff of air or a buzz',
@@ -329,12 +335,20 @@ const UNITS=[
   say:[{t:'ship',show:'/ʃɪp/'},{t:'sheep',show:'/ʃip/'},{t:'bad',show:'/bæd/'},{t:'cup',show:'/kʌp/'},{t:'full',show:'/fʊl/'},{t:'think',show:'/θɪŋk/'},{t:'this',show:'/ðɪs/'},{t:'measure',show:'/ˈmɛʒɚ/'},{t:'about',show:'/əˈbaʊt/'},{t:'water',show:'/ˈwɑɾɚ/'}],
   use:['Think of this ship and that sheep.','The bird sang about the boy.','Measure the water in the cup.','Is the coat in the car yet?'],
   videos:[],src:'IPA as used for General American English in Merriam-Webster style dictionaries and pronunciation courses.'},
+ {id:'u29',title:'Weak forms and dropped sounds',sub:'cup ə tea · tell əm · nex week',
+  rule:['Small grammar words have a <b>strong form</b> (said alone or stressed) and a <b>weak form</b> (normal speech). In conversation you hear the weak one almost every time.','Weak forms: <i>to</i> → tə, <i>for</i> → fər, <i>of</i> → əv or ə, <i>and</i> → ən or n, <i>can</i> → kən, <i>have</i> → əv, <i>was</i> → wəz, <i>were</i> → wər, <i>them</i> → əm, <i>her</i> → ər, <i>at</i> → ət, <i>from</i> → frəm, <i>than</i> → ðən, <i>some</i> → səm, <i>you</i> → yə.','Use the strong form at the end of a sentence or when you stress the word: <i>Yes, I CAN.</i> <i>Where are you FROM?</i>','<b>Dropped sounds:</b> a T or D between two consonants often disappears: <i>next week</i> → “nex week”, <i>last night</i> → “las night”, <i>handbag</i> → “hanbag”, <i>sandwich</i> → “sanwich”.','If you listen for full words you will miss them. Train your ear to expect the short forms.'],
+  ar:'الكلمات الصغيرة (<bdi dir="ltr">to, of, and, can, them</bdi>) تُقال مختصرة جداً في الكلام العادي، مثل حروف الجر الملتصقة. إذا انتظرت سماعها كاملة فلن تسمعها. وقلها أنت مختصرة أيضاً، إلا في آخر الجملة.',
+  check:'Small words short and quick? Strong only at the end?',
+  hear:[GF('I\'d like a cup of tea.','I\'d like a cup ___ tea.',['off','of','a'],1),GF('I want to go home.','I want ___ go home.',['to','the','a'],0),GF('This is for you.','This is ___ you.',['from','to','for'],2),GF('Salt and pepper.','Salt ___ pepper.',['in','and','or'],1),GF('She can speak Spanish.','She ___ speak Spanish.',['can','can\'t','could'],0),GF('Where have you been?','Where ___ you been?',['are','did','have'],2),GF('The bus was late.','The bus ___ late.',['was','is','will'],0),GF('Tell them to wait.','Tell ___ to wait.',['him','them','her'],1),GF('Ask her about it.','Ask ___ about it.',['him','them','her'],2),GF('I\'m at work.','I\'m ___ work.',['at','to','in'],0),GF('It\'s better than mine.','It\'s better ___ mine.',['then','than','that'],1),GF('Do you want some coffee?','Do you want ___ coffee?',['the','a','some'],2),GF('I\'m from Yemen.','I\'m ___ Yemen.',['from','in','for'],0),GF('We were tired.','We ___ tired.',['are','were','was'],1),GF('See you next week.','See you ___ week.',['last','this','next'],2),GF('I saw her last night.','I saw her ___ night.',['last','this','that'],0)],
+  say:[{t:'I\'d like a cup of tea.',show:'I\'d LIKE a CUP ə TEA.'},{t:'What do you want to do?',show:'WHAT d\'yə WANT tə DO?'},{t:'She can speak Spanish better than I can.',show:'she kən SPEAK SPANish BETter thən I CAN.'},{t:'Where are you from?',show:'WHERE are you FROM?'},{t:'Tell them to wait.',show:'TELL əm tə WAIT.'},{t:'See you next week.',show:'SEE yə nex WEEK.'},{t:'I saw her last night.',show:'I SAW ər las NIGHT.'},{t:'Do you want some coffee?',show:'d\'yə WANT səm COFfee?'}],
+  use:['I\'d like a cup of tea and a piece of cake.','What are you going to do for the weekend?','Tell them I\'ll be there at ten.','I was at the hospital last night.'],
+  videos:[['A9 · nouns vs pronouns','WS3i_VVkMiU'],['A16 · linking','sxffT-tYxsA']],src:'Weak forms and elision as taught in BBC Learning English\'s pronunciation series and British Council TeachingEnglish (connected speech).'},
 ];
 const TEST_PAIRS=[['pin','bin'],['pack','back'],['bit','bet'],['ship','sheep'],['bad','bed'],['late','let'],['coat','cot'],['fan','van'],['rice','rise'],['pull','bull'],['live','leave'],['gate','get']];
 const TEST_MAP={pin:'u1',pack:'u1',pull:'u1',bit:'u2',ship:'u2',bad:'u2',live:'u2',late:'u3',gate:'u3',coat:'u3',fan:'u5',rice:'u5'};
 const UNIT_NAMES={u1:'P vs B',u2:'Short front vowels',u3:'"ay" and "oh" glides',u5:'F vs V, S vs Z'};
 /* search terms for Rachel's English (YouTube channel) per unit: we link to a channel search, not copied content */
-const RQ={u1:'P vs B',u2:'IH vs EE vowels',u3:'AY diphthong OH diphthong',u4:'word stress schwa',u5:'F vs V',u6:'ED endings',u7:'American R',u8:'UH vs AH vowels',u9:'sentence stress rhythm',u10:'can can\'t intonation',u11:'compound words stress',u12:'Flap T Stop T',u13:'linking words',u14:'TH sound',u15:'thought groups',u16:'contrastive stress',u17:'S ending Z sound',u18:'thirteen thirty',u19:'silent letters',u20:'gonna wanna reductions',u21:'medical words pronunciation',u22:'W vs V',u23:'CH vs SH',u24:'diphthongs',u25:'R controlled vowels',u26:'word stress rules',u27:'commonly mispronounced words',u28:'IPA'};
+const RQ={u1:'P vs B',u2:'IH vs EE vowels',u3:'AY diphthong OH diphthong',u4:'word stress schwa',u5:'F vs V',u6:'ED endings',u7:'American R',u8:'UH vs AH vowels',u9:'sentence stress rhythm',u10:'can can\'t intonation',u11:'compound words stress',u12:'Flap T Stop T',u13:'linking words',u14:'TH sound',u15:'thought groups',u16:'contrastive stress',u17:'S ending Z sound',u18:'thirteen thirty',u19:'silent letters',u20:'gonna wanna reductions',u21:'medical words pronunciation',u22:'W vs V',u23:'CH vs SH',u24:'diphthongs',u25:'R controlled vowels',u26:'word stress rules',u27:'commonly mispronounced words',u28:'IPA',u29:'weak forms'};
 const rlink=u=>RQ[u.id]?`<a href="https://www.youtube.com/@rachelsenglish/search?query=${encodeURIComponent(RQ[u.id])}" target="_blank" rel="noopener">Rachel's English: “${esc(RQ[u.id])}”</a>`:'';
 const PARAGRAPH='Please call Stella. Ask her to bring these things with her from the store: six spoons of fresh snow peas, five thick slabs of blue cheese, and maybe a snack for her brother Bob.';
 /* ---------- Sound library: every General American sound ---------- */
@@ -394,7 +408,7 @@ const MODULES=[
  {t:'Consonants',d:'P/B, F/V, W/V, CH/SH, TH, R, the American T',ids:['u1','u5','u22','u23','u14','u7','u12']},
  {t:'Vowels',d:'Front, back, glides, diphthongs, R vowels',ids:['u2','u8','u3','u24','u25']},
  {t:'Words',d:'Stress, suffixes, endings, silent letters, tricky words',ids:['u4','u26','u6','u17','u19','u27']},
- {t:'Connected speech',d:'Rhythm, linking, reductions, compounds',ids:['u9','u13','u20','u11']},
+ {t:'Connected speech',d:'Rhythm, weak forms, linking, reductions, compounds',ids:['u9','u29','u13','u20','u11']},
  {t:'Melody',d:'Intonation, thought groups, focus',ids:['u10','u15','u16']},
  {t:'Real life',d:'Numbers, abbreviations, medical words',ids:['u18','u21']},
  {t:'Phonetics',d:'Read the IPA (see also the Sounds tab)',ids:['u28']}];
@@ -403,6 +417,52 @@ const COURSE=MODULES.flatMap(m=>m.ids).filter(id=>id!=='test').map(id=>UBY[id]).
 /* practice days (local YYYY-MM-DD) for the week dots; kept for 60 days */
 const dayStr=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function markDay(){S.days=S.days||[];const t=dayStr();if(!S.days.includes(t))S.days.push(t);S.days=S.days.slice(-60);save()}
+/* ---------- calm game layer: daily log, streak with rest days, mastery, ear challenge, milestones ---------- */
+/* S.log[YYYY-MM-DD] = {s: unit sessions, r: reviews, c: challenge score, w: listen&write sentences} (60 days kept) */
+function logDay(k,v){S.log=S.log||{};const t=dayStr();const d=S.log[t]=S.log[t]||{};if(k==='c')d.c=Math.max(d.c||0,v);else d[k]=(d[k]||0)+(v||1);
+ const keys=Object.keys(S.log).sort();keys.slice(0,-60).forEach(x=>delete S.log[x]);markDay()}
+/* streak: consecutive practice days counting back from today; up to 2 rest days per Monday-Sunday week don't break it; today not done yet doesn't break it */
+function streak(){
+ const days=new Set(S.days||[]);if(!days.size)return 0;
+ const first=[...days].sort()[0];let n=0;const rest={};const d=new Date();
+ if(!days.has(dayStr(d)))d.setDate(d.getDate()-1);
+ for(let i=0;i<400;i++){const k=dayStr(d);if(k<first)break;
+  if(days.has(k))n++;else{const m=new Date(d);m.setDate(m.getDate()-((m.getDay()+6)%7));const wk=dayStr(m);rest[wk]=(rest[wk]||0)+1;if(rest[wk]>2)break}
+  d.setDate(d.getDate()-1)}
+ return n;
+}
+/* mastery: 'new' | 'started' | 'good' (last Hear ≥ 80%) | 'mastered' (two sessions with Hear ≥ 90%) */
+function mastery(id){const st=S.units[id];if(!st||!st.sessions)return 'new';const pc=(st.hist||[]).map(x=>{const [a,b]=(x.lc||'0/0').split('/').map(Number);return b?a/b:0});
+ if(pc.filter(x=>x>=.9).length>=2)return 'mastered';if(pc.length&&pc[pc.length-1]>=.8)return 'good';return 'started'}
+const MLABEL={new:'new',started:'started',good:'good',mastered:'★ mastered'};
+/* ear challenge: 20 mixed listening items from units you've started, best score kept */
+function challengeStart(){
+ const us=COURSE.filter(u=>(S.units[u.id]||{}).sessions);const pool=(us.length?us:COURSE.slice(0,3)).flatMap(u=>(u.hear||u.pairs).filter(it=>Array.isArray(it)||!it.noaudio));
+ const items=shuffle(pool).slice(0,20);
+ lcRound(items,{title:'Ear challenge',stepN:1,count:20,onEnd:r=>{
+  const prev=S.best||0;S.best=Math.max(prev,r.ok);logDay('c',r.ok);save();
+  revUpdate(r.log.filter(x=>!x.right).map(x=>{const u=COURSE.find(u=>revKey(u,x.it));return {key:u?revKey(u,x.it):null,right:false}}));
+  const pct=Math.round(100*r.ok/r.n);
+  h(`<h2>Ear challenge</h2><div class="card"><div class="big">${r.ok}/${r.n}</div><div class="bar" style="margin:6px 0 12px"><span style="width:${pct}%"></span></div>
+  <p class="small" style="margin:0;text-align:center">${r.ok>prev&&prev?'New personal best (was '+prev+').':prev?'Personal best: '+S.best+'/20.':'First score saved. Beat it another day.'}</p></div>
+  ${r.ok<r.n?'<p class="mute small">The items you missed were added to Review.</p>':''}<button class="pri" id="h" style="width:100%">Home</button>`);$('h').onclick=home}});
+}
+const MILESTONES=[
+ ['First session',()=>COURSE.some(u=>(S.units[u.id]||{}).sessions)],
+ ['Placement test done',()=>!!S.test],
+ ['3-day streak',()=>streak()>=3||(S.ms||[]).includes('3-day streak')],
+ ['7-day streak',()=>streak()>=7||(S.ms||[]).includes('7-day streak')],
+ ['10 sessions',()=>COURSE.reduce((a,u)=>a+((S.units[u.id]||{}).sessions||0),0)>=10],
+ ['50 sessions',()=>COURSE.reduce((a,u)=>a+((S.units[u.id]||{}).sessions||0),0)>=50],
+ ['Every consonant unit started',()=>MODULES[1].ids.every(id=>(S.units[id]||{}).sessions)],
+ ['Every vowel unit started',()=>MODULES[2].ids.every(id=>(S.units[id]||{}).sessions)],
+ ['Whole course started',()=>COURSE.every(u=>(S.units[u.id]||{}).sessions)],
+ ['First unit mastered',()=>COURSE.some(u=>mastery(u.id)==='mastered')],
+ ['10 units mastered',()=>COURSE.filter(u=>mastery(u.id)==='mastered').length>=10],
+ ['Ear challenge 18/20 or better',()=>(S.best||0)>=18],
+ ['25 sentences written',()=>((S.lw||{}).n||0)>=25]];
+/* streak milestones stay earned even after a streak ends */
+function milestones(){S.ms=S.ms||[];const got=MILESTONES.filter(([n,f])=>{try{return f()}catch(e){return false}}).map(([n])=>n);got.forEach(n=>{if(!S.ms.includes(n))S.ms.push(n)});save();return S.ms}
 
 /* ---------- storage (scores and settings only — no audio, ever) ---------- */
 const KEY='pronounce-v1';
@@ -584,7 +644,7 @@ function reviewStart(){
  const byIt=new Map(due.map(d=>[d.it,d]));
  lcRound(due.map(d=>d.it),{title:'Review',stepN:1,count:due.length,onEnd:r=>{
   revUpdate(r.log.map(x=>({key:(byIt.get(x.it)||{}).key,right:x.right})));
-  S.revDone=(S.revDone||0)+1;save();markDay();
+  S.revDone=(S.revDone||0)+1;save();logDay('r');
   const left=revDue().length,pct=Math.round(100*r.ok/r.n);
   h(`<h2>Review done</h2><div class="card"><div class="res"><span>Right this time</span><b>${r.ok}/${r.n}</b></div><div class="bar" style="margin:6px 0 12px"><span style="width:${pct}%"></span></div>
   <p class="small" style="margin:0">Items you got right come back in a few days, then less often, until they stick. Misses come back tomorrow.${left?' '+left+' more are due now.':''}</p></div>
@@ -645,7 +705,7 @@ async function lwStart(round={n:0,ok:0,tot:0}){
   $('mic').append(micButton('Record',url=>{if(!live(my))return;clip=url;['mine','ab'].forEach(id=>$(id).disabled=false);playMine(url)},9000));
   $('mine').onclick=()=>playMine(clip);
   $('ab').onclick=async()=>{await speak(s,{kv});if(live(my)&&clip){await wait(300);await playMine(clip)}};
-  const finish=()=>{round.n++;S.lw=S.lw||{n:0,ok:0,tot:0};S.lw.n++;S.lw.ok+=nOk;S.lw.tot+=keyW.length;save();markDay()};
+  const finish=()=>{round.n++;S.lw=S.lw||{n:0,ok:0,tot:0};S.lw.n++;S.lw.ok+=nOk;S.lw.tot+=keyW.length;save();logDay('w')};
   $('nx').onclick=()=>{finish();lwStart(round)};
   $('fin').onclick=()=>{finish();dropClips();
    h(`<h2>Listen &amp; write done</h2><div class="card"><div class="res"><span>Sentences</span><b>${round.n}</b></div><div class="res"><span>Words caught</span><b>${round.ok}/${round.tot}</b></div></div><div class="banner">Your recordings have been deleted.</div><button class="pri" id="h" style="width:100%">Home</button>`);$('h').onclick=home};
@@ -690,7 +750,7 @@ function nextUp(){
 /* ---------- home: four tabs ---------- */
 let TAB=S.tab||'today';
 const TABS=[['today','◉','Today'],['course','☰','Course'],['sounds','ʃ','Sounds'],['settings','⚙','Settings']];
-function unitBtn(u){const b=document.createElement('button');b.className='unit';const n=(S.units[u.id]||{}).sessions||0;const pc=lastPct(u.id);const done=u.id==='test'?(S.test?'done '+S.test.score:'start here'):n?n+(n===1?' session':' sessions')+(pc!==null?' · '+pc+'%':''):'new';b.innerHTML=`<span><b>${esc(u.title)}</b><span class="mute">${esc(u.sub)}</span></span><span class="pill">${done}</span>`;b.onclick=()=>u.kind==='test'?testStart():ruleCard(u);return b}
+function unitBtn(u){const b=document.createElement('button');b.className='unit';const n=(S.units[u.id]||{}).sessions||0;const pc=lastPct(u.id);const done=u.id==='test'?(S.test?'done '+S.test.score:'start here'):n?(mastery(u.id)==='mastered'?'★ ':'')+n+(n===1?' session':' sessions')+(pc!==null?' · '+pc+'%':''):'new';b.innerHTML=`<span><b>${esc(u.title)}</b><span class="mute">${esc(u.sub)}</span></span><span class="pill ${u.kind?'':'m-'+mastery(u.id)}">${done}</span>`;b.onclick=()=>u.kind==='test'?testStart():ruleCard(u);return b}
 function home(tab){
  dropClips();
  if(tab&&TABS.some(t=>t[0]===tab)){TAB=tab;S.tab=tab;save()}
@@ -707,9 +767,12 @@ function tabToday(T){
  const started=COURSE.filter(u=>(S.units[u.id]||{}).sessions).length,total=COURSE.reduce((a,u)=>a+((S.units[u.id]||{}).sessions||0),0);
  const days=S.days||[],wk=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return dayStr(d)});
  T.innerHTML=`<h1>Pronounce</h1><p class="mute">American accent, 10–15 minutes a day. Hear it → say it → use it.</p>
- ${tgt}<div id="nextup"></div><div class="row" id="extra"></div>
- <div class="card small"><div class="top"><b>This week</b><span class="wk">${wk.map(d=>`<i class="${days.includes(d)?'on':''}" title="${d}"></i>`).join('')}</span></div>
- <p class="mute" style="margin:8px 0 0">${started} of ${COURSE.length} units started · ${total} session${total===1?'':'s'} in all. Gains usually show after about 5 weeks of steady practice.</p></div>
+ ${tgt}<div id="nextup"></div>
+ <div class="card small" id="plan"><div class="top"><b>Today</b><span class="mute">${streak()?'Streak: '+streak()+' day'+(streak()>1?'s':''):'Start a streak today'}</span></div><div id="pl"></div>
+ <div class="top" style="margin-top:10px"><span class="mute">This week</span><span class="wk">${wk.map(d=>`<i class="${days.includes(d)?'on':''}" title="${d}"></i>`).join('')}</span></div>
+ <p class="mute" style="margin:6px 0 0">Up to 2 rest days a week keep your streak. ${started} of ${COURSE.length} units started · ${COURSE.filter(u=>mastery(u.id)==='mastered').length} mastered · ${total} session${total===1?'':'s'} in all.</p></div>
+ <div class="row" id="extra"></div>
+ <details class="card small"><summary>Milestones · ${milestones().length}/${MILESTONES.length}</summary><div id="ms" style="margin-top:8px"></div></details>
  <details class="card small"><summary>How to practise</summary><ol style="padding-left:20px;margin:10px 0 0">
  <li><b>Every day:</b> do the <b>Next up</b> session (about 10 minutes). It moves through the course in order and brings back your weak units.</li>
  <li><b>When Review shows items due</b>, do it first: it's 2 minutes and makes the sounds you missed stick.</li>
@@ -721,11 +784,14 @@ function tabToday(T){
  const nu=nextUp(),nb=document.createElement('button');nb.className='acc next';
  nb.innerHTML=`<small>Next up</small><b>${esc(nu.u.title)}</b><small>${esc(nu.why)}</small>`;
  nb.onclick=()=>nu.u.kind==='test'?testStart():ruleCard(nu.u);$('nextup').append(nb);
+ const L=(S.log||{})[dayStr()]||{},due0=revDue().length;
+ const plan=[[due0?'Review · '+due0+' due':(L.r?'Review':'Review · nothing due'),!!L.r||!due0,()=>reviewStart(),!due0],['Session: '+nu.u.title,!!L.s,()=>nu.u.kind==='test'?testStart():ruleCard(nu.u)],['Ear challenge · 20 sounds'+(S.best?' · best '+S.best:''),L.c!==undefined,challengeStart]];
+ plan.forEach(([t,ok,f,off])=>{const b=document.createElement('button');b.className='planrow'+(ok?' ok':'');b.innerHTML=`<span class="ck">${ok?'✓':'○'}</span><span>${esc(t)}</span>`;if(off)b.disabled=true;else b.onclick=f;$('pl').append(b)});
+ const mz=$('ms'),have=S.ms||[];MILESTONES.forEach(([n])=>{const r=document.createElement('div');r.className='small';r.style.margin='4px 0';r.innerHTML=(have.includes(n)?'<b style="color:var(--ok)">✓</b> ':'<span class="mute">○</span> ')+'<span class="'+(have.includes(n)?'':'mute')+'">'+esc(n)+'</span>';mz.append(r)});
  const ex=$('extra'),due=revDue().length;
  const rb=document.createElement('button');rb.className=due?'acc':'ghost';rb.style.whiteSpace='normal';rb.innerHTML=due?`↻ Review · ${due} due`:'↻ Review';rb.disabled=!due;rb.onclick=reviewStart;
  const lb=document.createElement('button');lb.className='ghost';lb.style.whiteSpace='normal';lb.textContent='✎ Listen & write';lb.onclick=()=>lwStart();
- ex.append(rb,lb);
- const tot=Object.keys(S.rev||{}).length;const p=document.createElement('p');p.className='mute small';p.style.cssText='width:100%;margin:0';p.textContent=due?'Sounds you missed before, due again today.':tot?tot+' missed item'+(tot>1?'s':'')+' waiting; the next comes back '+(()=>{const d=Math.round((Math.min(...Object.values(S.rev).map(r=>r.due))-today0())/DAY);return d<=1?'tomorrow':'in '+d+' days'})()+'.':'Review fills up with what you miss in Hear.';ex.append(p);
+ ex.append(lb);
 }
 function tabCourse(T){
  const nu=nextUp().u;
@@ -734,14 +800,14 @@ function tabCourse(T){
  const box=$('mods');
  MODULES.forEach((m,mi)=>{const us=m.ids.map(id=>UBY[id]).filter(Boolean);const st=us.filter(u=>u.kind==='test'?S.test:(S.units[u.id]||{}).sessions).length;
   const d=document.createElement('details');d.className='card mod';if(us.includes(nu)||(!S.test&&mi===0))d.open=true;
-  d.innerHTML=`<summary><span><b>${mi?mi+'. ':''}${esc(m.t)}</b><span class="mute small" style="display:block;font-weight:400">${esc(m.d)}</span></span><span class="pill">${st}/${us.length}</span></summary>`;
+  d.innerHTML=`<summary><span><b>${mi?mi+'. ':''}${esc(m.t)}</b><span class="mute small" style="display:block;font-weight:400">${esc(m.d)}</span></span><span class="pill">${us.some(u=>!u.kind&&mastery(u.id)==='mastered')?'★'+us.filter(u=>!u.kind&&mastery(u.id)==='mastered').length+' · ':''}${st}/${us.length}</span></summary>`;
   us.forEach(u=>d.append(unitBtn(u)));box.append(d)});
 }
 function tabSounds(T){
- T.innerHTML=`<h1>Sounds</h1><p class="mute">Every sound of American English, written in IPA. Tap one to hear examples and see how to make it.</p><div id="sg"></div>`;
+ T.innerHTML=`<h1>Sounds</h1><p class="mute">Every sound of American English, written in IPA. Tap one to hear examples and see how to make it. Colors show how far you are with the unit that practises each sound.</p><p class="small legend"><span class="lg m-started"></span>started <span class="lg m-good"></span>80%+ <span class="lg m-mastered"></span>mastered</p><div id="sg"></div>`;
  const box=$('sg');let g=null,grid=null;
  SOUNDS.forEach((s,i)=>{if(s.g!==g){g=s.g;const hd=document.createElement('p');hd.className='small';hd.style.margin='16px 0 6px';hd.innerHTML=`<b>${esc(g)}</b>`;box.append(hd);grid=document.createElement('div');grid.className='sgrid';box.append(grid)}
-  const b=document.createElement('button');b.className='snd';b.innerHTML=`<b>${esc(s.s)}</b><span>${esc(s.k)}</span>`;b.onclick=()=>soundCard(i);grid.append(b)});
+  const b=document.createElement('button');b.className='snd'+(s.u?' m-'+mastery(s.u):'');b.innerHTML=`<b>${esc(s.s)}</b><span>${esc(s.k)}</span>`;b.onclick=()=>soundCard(i);grid.append(b)});
 }
 function soundCard(i){
  const s=SOUNDS[i],u=s.u&&UBY[s.u];
@@ -872,7 +938,7 @@ function useRound(u,res){
   <h2>Use it: shadow</h2><p class="mute">Play on loop and speak along just behind the voice, 3–5 times. Then record one take.</p>
   <div class="card"><p style="font-size:22px;font-weight:600;margin:0 0 12px">${esc(s)}</p>
   <div class="top" style="margin-bottom:10px"><span class="mute small">Speed</span><span id="sp"></span></div>
-  <div class="row"><button class="pri" id="loop">↻ Loop ×4</button><button id="once">▶ Once</button></div>
+  <div class="row"><button class="pri" id="loop">↻ Loop ×4</button><button id="once">▶ Once</button></div><button class="ghost" id="echo" style="width:100%;margin-top:10px;white-space:normal">⇄ Echo ×3: model, your turn, model</button><div class="fb" id="ef"></div>
   <div id="mic" style="margin-top:10px"></div><div class="row" style="margin-top:10px"><button id="mine" disabled>▶ Me</button><button id="ab" disabled>▶ Both</button></div></div>
   <button class="acc" id="nx" style="width:100%">${i<items.length-1?'Next sentence':'Finish'}</button>`);
   $('sp').append(speedCtl());
@@ -882,6 +948,7 @@ function useRound(u,res){
   KO_READY.then(()=>{const kos=koVoices(s);kv=kos.length?pick(kos):null});
   $('once').onclick=()=>{run++;speak(s,{kv,voice:v})};
   $('loop').onclick=async()=>{const id=++run;for(let k=0;k<4;k++){if(id!==run||!live(my))return;await speak(s,{kv,voice:v});if(id!==run||!live(my))return;await wait(700)}};
+  $('echo').onclick=async()=>{const id=++run,ef=$('ef');for(let k=0;k<3;k++){if(id!==run||!live(my))return;ef.className='fb';ef.textContent='Listen…';const t0=Date.now();await speak(s,{kv,voice:v});if(id!==run||!live(my))return;ef.className='fb ok';ef.textContent='Your turn: say it';await wait(Math.max(1500,(Date.now()-t0)*1.3+500));}if(id===run&&live(my)){ef.className='fb';ef.textContent='Compare:';await speak(s,{kv,voice:v});if(id===run&&live(my))ef.textContent=''}};
   $('mic').append(micButton('Record one take',url=>{if(!live(my))return;run++;clip=url;['mine','ab'].forEach(id=>$(id).disabled=false);playMine(url)},9000));
   $('mine').onclick=()=>{run++;playMine(clip)};
   $('ab').onclick=async()=>{const id=++run;await speak(s,{kv,voice:v});if(id===run&&live(my)&&clip){await wait(300);await playMine(clip)}};
@@ -895,7 +962,7 @@ function done(u,res){
  const st=S.units[u.id]||{sessions:0,hist:[]};st.sessions++;
  const srHits=res.sr.length?res.sr.filter(x=>x.hit).length:null;
  st.hist=(st.hist||[]).concat({d:new Date().toLocaleDateString(),lc:res.lc.ok+'/'+res.lc.n,sr:srHits===null?null:srHits+'/'+res.sr.length,good:res.self.filter(x=>x.k==='good').length}).slice(-30);
- S.units[u.id]=st;save();markDay();
+ S.units[u.id]=st;save();logDay('s');
  revUpdate(res.lc.log.map(x=>({key:revKey(u,x.it),right:x.right})));
  const missed=res.lc.log.filter(x=>!x.right).map(x=>x.target);
  const pct=Math.round(100*res.lc.ok/res.lc.n);
