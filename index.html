@@ -88,6 +88,28 @@ details.mod>summary{gap:10px}details.mod{padding:14px 12px}details.mod .unit{mar
 .pill.m-good{background:light-dark(#dff3e8,#173a2a);color:var(--ok)}.pill.m-mastered{background:var(--ok);color:var(--bg)}
 .snd.m-started{border-color:var(--acc)}.snd.m-good{border-color:var(--ok)}.snd.m-mastered{border-color:var(--ok);background:light-dark(#dff3e8,#173a2a)}
 .legend{display:flex;gap:6px;align-items:center;flex-wrap:wrap;color:var(--mute)}.lg{display:inline-block;width:14px;height:14px;border-radius:4px;border:2px solid var(--line);margin-left:6px}.lg.m-started{border-color:var(--acc)}.lg.m-good{border-color:var(--ok)}.lg.m-mastered{border-color:var(--ok);background:light-dark(#dff3e8,#173a2a)}
+:root{--shadow:0 1px 2px rgb(20 33 61/.06),0 4px 14px rgb(20 33 61/.06)}
+.card{box-shadow:var(--shadow);border-color:light-dark(#ece6da,#26314f)}
+button{transition:transform .08s ease,background-color .15s}button:active{transform:scale(.98)}
+.steps{gap:6px;margin:10px 0 6px}.steps i{height:auto;background:none;display:flex;flex-direction:column;gap:4px}.steps i::before{content:'';height:6px;border-radius:6px;background:var(--line)}.steps i.on::before{background:var(--acc)}
+.steps i.on{background:none}.steps i span{font-size:11px;font-style:normal;color:var(--mute);letter-spacing:.3px;text-transform:uppercase}.steps i.cur span{color:var(--ink);font-weight:700}
+.pb{display:flex;flex-direction:column;align-items:center;gap:4px;margin:4px 0 6px}
+.playbig{width:76px;height:76px;border-radius:50%;padding:0;display:grid;place-items:center;background:var(--ink);color:var(--bg);box-shadow:0 6px 18px rgb(20 33 61/.25)}
+.unit{border-left:5px solid var(--mc,var(--line));box-shadow:var(--shadow)}
+.unit .ut{flex:1}.uic{flex-shrink:0;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:19px;color:var(--mc);background:color-mix(in srgb,var(--mc) 14%,transparent)}
+.uic.big2{width:52px;height:52px;font-size:26px;border-radius:16px}
+.uhead{display:flex;gap:12px;align-items:center;margin:6px 0 4px}.mtag{font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--mc)}
+ol.rule{padding-left:0;margin:0;list-style:none;counter-reset:r}ol.rule li{counter-increment:r;position:relative;padding-left:34px;margin:10px 0}ol.rule li::before{content:counter(r);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:var(--line);font-size:13px;font-weight:700;display:grid;place-items:center}
+.artip{background:light-dark(#f2efe6,#1b2540);border:1px solid var(--line);border-radius:18px;padding:14px 18px;margin:14px 0}.artl{font-family:"Noto Naskh Arabic",serif;font-size:13px;font-weight:600;color:var(--mute);text-align:right;margin-bottom:2px}
+.vchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.vchips a{text-decoration:none;font-size:14px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--bg)}
+details.mod{border-top:4px solid var(--mc)}details.mod>summary{align-items:center}.mbadge{flex-shrink:0;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:800;color:var(--mc);background:color-mix(in srgb,var(--mc) 14%,transparent)}
+.mprog{display:block;width:100%;max-width:160px;height:5px;margin-top:6px;border-radius:6px;background:var(--line);overflow:hidden}details.mod .unit .uic{display:none}.mprog i{display:block;height:100%;background:var(--mc)}
+details.mod .unit{border-left-width:4px}
+.appbar{display:flex;align-items:center;gap:12px;margin:6px 0 10px}.appbar>span:nth-child(2){flex:1}.appbar b{font-size:24px;font-weight:800}
+.logo{width:46px;height:46px;border-radius:14px;background:var(--ink);color:var(--acc);display:grid;place-items:center;font-size:30px;font-weight:800;font-family:Figtree,serif}
+.chip{font-size:14px;font-weight:700;padding:6px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+.next{box-shadow:0 8px 22px rgb(252 163 17/.3)}
+.nav .ni{margin-bottom:1px}
 .chips button{min-height:40px;padding:6px 12px;font-size:15px;white-space:normal;text-align:left}
 </style>
 </head>
@@ -109,6 +131,8 @@ const FO=(ctx,ans,k)=>{const w=ans.replace(/[.?!]$/,'').split(' ');return {noaud
 const ST=(t,syl,s)=>({play:t,opts:syl,ai:s,hint:t,stress:true,show:syl.map((x,j)=>j===s?x.toUpperCase():x).join('·')});
 const IP=(w,opts,a)=>({play:w,opts,ai:a,hint:w,show:w+' = '+opts[a],q:'Which transcription matches what you heard?'});
 const GF=(s,gap,opts,a)=>({play:s,opts,ai:a,hint:gap,show:s,q:'Which small word fills the gap?'});
+const CG=(w,k,show)=>({play:w,opts:['soft (s / j)','hard (k / g)'],ai:k,hint:w,show:show||(w+' → '+(k?'hard':'soft')),q:'Soft or hard C/G?'});
+const AT=(t,k)=>({play:t,opts:['weak -ət (adjective/noun)','full -ate (verb)'],ai:k,hint:t,show:t+' → '+(k?'-ate (verb)':'-ət'),q:'How did the -ate ending sound?'});
 const UNITS=[
  {id:'test',title:'Placement test',sub:'3 minutes · find your targets',kind:'test'},
  {id:'u1',title:'P vs B',sub:'Puff of air or a buzz',
@@ -343,12 +367,36 @@ const UNITS=[
   say:[{t:'I\'d like a cup of tea.',show:'I\'d LIKE a CUP ə TEA.'},{t:'What do you want to do?',show:'WHAT d\'yə WANT tə DO?'},{t:'She can speak Spanish better than I can.',show:'she kən SPEAK SPANish BETter thən I CAN.'},{t:'Where are you from?',show:'WHERE are you FROM?'},{t:'Tell them to wait.',show:'TELL əm tə WAIT.'},{t:'See you next week.',show:'SEE yə nex WEEK.'},{t:'I saw her last night.',show:'I SAW ər las NIGHT.'},{t:'Do you want some coffee?',show:'d\'yə WANT səm COFfee?'}],
   use:['I\'d like a cup of tea and a piece of cake.','What are you going to do for the weekend?','Tell them I\'ll be there at ten.','I was at the hospital last night.'],
   videos:[['A9 · nouns vs pronouns','WS3i_VVkMiU'],['A16 · linking','sxffT-tYxsA']],src:'Weak forms and elision as taught in BBC Learning English\'s pronunciation series and British Council TeachingEnglish (connected speech).'},
+ {id:'u30',title:'Spelling to sound',sub:'hop · hope · city · cat · little',
+  rule:['<b>Magic E</b>: vowel + consonant + silent e says the vowel\'s name: <i>hop → hope, cut → cute, kit → kite, plan → plane</i>.','<b>Soft C and G</b> before <b>E, I, Y</b>: c = s (<i>city, cent, cycle</i>), g = j (<i>gym, giant, gem</i>). Before A, O, U they are hard: <i>cat, cot, cut, gas, go, gum</i>. G breaks the rule in a few common words: <i>get, give, girl</i>.','<b>Double letters keep the vowel short</b>: <i>hoping / hopping, diner / dinner, later / latter</i>.','<b>Final -le</b> is just an L sound, no vowel: <i>little</i> = LIT-l, <i>table</i> = TAY-bl.','<b>After W</b>: <i>ar</i> sounds like “or” (<i>war, warm</i>), and <i>or</i> sounds like “er” (<i>word, work, world</i>).','<b>Silent pairs</b>: <i>mb</i> (climb, thumb), <i>kn</i> (know, knee), <i>wr</i> (write, wrong).'],
+  ar:'الإنجليزية لها قواعد قراءة أكثر مما نظن. أهمها: الـ <bdi>e</bdi> الصامتة في الآخر تجعل الحركة "تقول اسمها" (<bdi dir="ltr">hope</bdi>)، و<bdi>c</bdi> و<bdi>g</bdi> قبل <bdi dir="ltr">e, i, y</bdi> تصبحان س وج.',
+  check:'Did the spelling rule give you the right sound?',
+  hear:[['hop','hope'],['cut','cute'],['kit','kite'],['plan','plane'],['hoping','hopping'],['diner','dinner'],['later','latter'],CG('city',0),CG('cent',0),CG('cycle',0),CG('gym',0),CG('giant',0),CG('gem',0),CG('cat',1),CG('cot',1),CG('gas',1),CG('gum',1),CG('get',1,'get → hard g (an exception)')],
+  say:['hope','cute','kite','plane','city','gym','little','table','warm','climb'],
+  use:['I hope the cute kite flies.','The giant city has a gym.','Put the little bottle on the table.','I know the right way to climb.'],
+  videos:[['P10 · magic e','Gc17j2Jj46Y'],['P11 · final -le, doubling','zbKiMyIYQP8'],['P12 · soft and hard C, WAR, silent B','HYy3zN4JN3Q']]},
+ {id:'u31',title:'Stress shift: noun, verb, -ate',sub:'an IN-crease · to in-CREASE · SEP-rət',mode:'stress',
+  rule:['Many two-syllable words are <b>nouns or adjectives with stress on the first part</b>, and <b>verbs with stress on the second</b>: an <b>IN</b>crease / to in<b>CREASE</b>, a <b>SUS</b>pect / to sus<b>PECT</b>, <b>PRO</b>gress / to pro<b>GRESS</b>, <b>PER</b>fect / to per<b>FECT</b>.','<b>-ate words</b>: adjectives and nouns end in a weak <b>-ət</b>; verbs end in a full <b>-ate</b>: a <b>SEP</b>arət room / to <b>SEP</b>arate them, an <b>ES</b>timət / to <b>ES</b>timate.','Same pattern: graduate, moderate, appropriate, approximate, deliberate, duplicate.','The vowel changes with the stress: the weak part turns into schwa.'],
+  ar:'الكلمة نفسها تُنطق بطريقتين: الاسم يُشدَّد أوله، والفعل يُشدَّد آخره. و<bdi dir="ltr">-ate</bdi> في الصفة "إت" قصيرة، وفي الفعل "إيت" كاملة.',
+  check:'Noun/adjective stress first, verb stress second? -ət vs -ate?',
+  hear:[AT('a separate room',0),AT('to separate them',1),AT('an estimate',0),AT('to estimate',1),AT('a graduate',0),AT('to graduate',1),AT('an appropriate answer',0),AT('a moderate risk',0),AT('to moderate',1),ST('an increase',['in','crease'],0),ST('to increase',['in','crease'],1),ST('a suspect',['sus','pect'],0),ST('to suspect',['sus','pect'],1),ST('a conflict',['con','flict'],0),ST('to conflict',['con','flict'],1),ST('to progress',['pro','gress'],1),ST('to perfect',['per','fect'],1)],
+  say:[{t:'a separate room',show:'a SEP-rət ROOM'},{t:'to separate them',show:'to SEP-ə-rate them'},{t:'an estimate',show:'an ES-tə-mət'},{t:'to estimate',show:'to ES-tə-mate'},{t:'an increase',show:'an IN-crease'},{t:'to increase',show:'to in-CREASE'},{t:'a suspect',show:'a SUS-pect'},{t:'to suspect',show:'to sus-PECT'}],
+  use:['We need an estimate. Can you estimate the cost?','Prices increase every year, but the increase is small.','The police suspect the suspect.','She will graduate next year.'],
+  videos:[['A12 · noun/verb and -ate pairs','rC66Y60P8cQ'],['A13 · stress in sentences','UyIihuHi1Us']]},
+ {id:'u32',title:'Contractions',sub:'I\'ll · I\'d · should\'ve · won\'t',
+  rule:['Americans contract almost everything in speech. If you listen for the full form, you miss it.','<b>\'ll</b>: I\'ll, we\'ll, you\'ll; <i>it\'ll</i> = “IDdle” with a flap T.','<b>\'d</b> = would or had: I\'d, you\'d, they\'d. It is tiny, often just a quick D before the next word.','<b>\'ve after modals</b>: should\'ve, could\'ve, would\'ve sound like “shoulda, coulda, woulda” in fast speech. Never “should of” in writing.','<b>won\'t</b> (wohnt, long “oh”) vs <b>want</b> (wahnt). <b>they\'re / there / their</b> all sound the same.','<b>n\'t</b> often loses its T: <i>didn\'t</i> = DID-n, <i>wouldn\'t</i> = WOOD-n.'],
+  ar:'الاختصارات صغيرة جداً في السمع: <bdi dir="ltr">I\'d like</bdi> قريبة من <bdi dir="ltr">I like</bdi>. استمع للدال أو اللام الصغيرة. واستعملها أنت في الكلام: الكلام بدونها يبدو رسمياً جداً.',
+  check:'Contraction short and linked to the next word?',
+  hear:[['I\'ll go.','I go.'],['We\'ll win.','We win.'],['I\'d like it.','I like it.'],['They\'d agree.','They agree.'],['You\'ll see.','You see.'],['I should\'ve called.','I should call.'],['I won\'t go.','I want to go.'],['It\'ll work.','It\'d work.'],['We\'d stay.','We stay.']],
+  say:[{t:'I\'ll call you.',show:'I\'ll CALL you.'},{t:'I\'d like that.',show:'I\'d LIKE that.'},{t:'I should\'ve called.',show:'I SHOULDa CALLED.'},{t:'It\'ll be fine.',show:'it\'ll be FINE.'},{t:'I won\'t go.',show:'I WON\'T go.'},{t:'They\'re over there.',show:'they\'re over THERE.'},{t:'We couldn\'t find it.',show:'we COULDn\'t FIND it.'},{t:'You\'d better hurry.',show:'you\'d BETter HURry.'}],
+  use:['I\'ll call you when I\'m done.','I should\'ve known it\'d rain.','We\'d love to, but we can\'t.','They\'re over there with their kids.'],
+  videos:[['P13 · won\'t vs want','T5CWmfET7vY'],['A20 · Tim And Danny Saw a Zombie','7QEhbnc2lPs']]},
 ];
 const TEST_PAIRS=[['pin','bin'],['pack','back'],['bit','bet'],['ship','sheep'],['bad','bed'],['late','let'],['coat','cot'],['fan','van'],['rice','rise'],['pull','bull'],['live','leave'],['gate','get']];
 const TEST_MAP={pin:'u1',pack:'u1',pull:'u1',bit:'u2',ship:'u2',bad:'u2',live:'u2',late:'u3',gate:'u3',coat:'u3',fan:'u5',rice:'u5'};
 const UNIT_NAMES={u1:'P vs B',u2:'Short front vowels',u3:'"ay" and "oh" glides',u5:'F vs V, S vs Z'};
 /* search terms for Rachel's English (YouTube channel) per unit: we link to a channel search, not copied content */
-const RQ={u1:'P vs B',u2:'IH vs EE vowels',u3:'AY diphthong OH diphthong',u4:'word stress schwa',u5:'F vs V',u6:'ED endings',u7:'American R',u8:'UH vs AH vowels',u9:'sentence stress rhythm',u10:'can can\'t intonation',u11:'compound words stress',u12:'Flap T Stop T',u13:'linking words',u14:'TH sound',u15:'thought groups',u16:'contrastive stress',u17:'S ending Z sound',u18:'thirteen thirty',u19:'silent letters',u20:'gonna wanna reductions',u21:'medical words pronunciation',u22:'W vs V',u23:'CH vs SH',u24:'diphthongs',u25:'R controlled vowels',u26:'word stress rules',u27:'commonly mispronounced words',u28:'IPA',u29:'weak forms'};
+const RQ={u1:'P vs B',u2:'IH vs EE vowels',u3:'AY diphthong OH diphthong',u4:'word stress schwa',u5:'F vs V',u6:'ED endings',u7:'American R',u8:'UH vs AH vowels',u9:'sentence stress rhythm',u10:'can can\'t intonation',u11:'compound words stress',u12:'Flap T Stop T',u13:'linking words',u14:'TH sound',u15:'thought groups',u16:'contrastive stress',u17:'S ending Z sound',u18:'thirteen thirty',u19:'silent letters',u20:'gonna wanna reductions',u21:'medical words pronunciation',u22:'W vs V',u23:'CH vs SH',u24:'diphthongs',u25:'R controlled vowels',u26:'word stress rules',u27:'commonly mispronounced words',u28:'IPA',u29:'weak forms',u30:'spelling rules pronunciation',u31:'noun verb stress',u32:'contractions'};
 const rlink=u=>RQ[u.id]?`<a href="https://www.youtube.com/@rachelsenglish/search?query=${encodeURIComponent(RQ[u.id])}" target="_blank" rel="noopener">Rachel's English: “${esc(RQ[u.id])}”</a>`:'';
 const PARAGRAPH='Please call Stella. Ask her to bring these things with her from the store: six spoons of fresh snow peas, five thick slabs of blue cheese, and maybe a snack for her brother Bob.';
 /* ---------- Sound library: every General American sound ---------- */
@@ -407,12 +455,15 @@ const MODULES=[
  {t:'Start here',d:'A 3-minute test to find your targets',ids:['test']},
  {t:'Consonants',d:'P/B, F/V, W/V, CH/SH, TH, R, the American T',ids:['u1','u5','u22','u23','u14','u7','u12']},
  {t:'Vowels',d:'Front, back, glides, diphthongs, R vowels',ids:['u2','u8','u3','u24','u25']},
- {t:'Words',d:'Stress, suffixes, endings, silent letters, tricky words',ids:['u4','u26','u6','u17','u19','u27']},
- {t:'Connected speech',d:'Rhythm, weak forms, linking, reductions, compounds',ids:['u9','u29','u13','u20','u11']},
+ {t:'Words',d:'Stress, suffixes, endings, spelling rules, tricky words',ids:['u4','u26','u31','u6','u17','u19','u30','u27']},
+ {t:'Connected speech',d:'Rhythm, weak forms, contractions, linking, reductions',ids:['u9','u29','u32','u13','u20','u11']},
  {t:'Melody',d:'Intonation, thought groups, focus',ids:['u10','u15','u16']},
  {t:'Real life',d:'Numbers, abbreviations, medical words',ids:['u18','u21']},
  {t:'Phonetics',d:'Read the IPA (see also the Sounds tab)',ids:['u28']}];
 const UBY=Object.fromEntries(UNITS.map(u=>[u.id,u]));
+const MCOL=['#64748b','#2f6fe4','#d6336c','#7c4ddb','#0f9488','#d9480f','#2b9a3e','#0b86a8'];
+const MICO=['◎','b','æ','ˈ','‿','↗','✚','ʃ'];
+const modOf=id=>Math.max(0,MODULES.findIndex(m=>m.ids.includes(id)));
 const COURSE=MODULES.flatMap(m=>m.ids).filter(id=>id!=='test').map(id=>UBY[id]).filter(Boolean);
 /* practice days (local YYYY-MM-DD) for the week dots; kept for 60 days */
 const dayStr=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -569,7 +620,7 @@ const words=s=>s.toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(Bool
 /* ---------- UI helpers ---------- */
 function alert0(msg){const d=document.createElement('div');d.className='banner';d.textContent=msg;app.prepend(d);setTimeout(()=>d.remove(),6000)}
 function h(html){cancelRec();stopListen();stopAudio();SCREEN++;app.innerHTML=html;scrollTo(0,0);return SCREEN}
-function steps(n){return '<div class="steps">'+[0,1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')+'</div>'}
+function steps(n){return '<div class="steps">'+['Learn','Hear','Say','Use'].map((l,i)=>`<i class="${i<n?'on':i===n?'on cur':''}"><span>${l}</span></i>`).join('')+'</div>'}
 function speedCtl(){const w=document.createElement('div');w.className='speed';[[.75,'Slow'],[1,'Normal']].forEach(([r,l])=>{const b=document.createElement('button');b.textContent=l;if((S.rate||1)===r)b.className='on';b.onclick=()=>{S.rate=r;save();w.querySelectorAll('button').forEach(x=>x.className='');b.className='on'};w.append(b)});return w}
 const vlink=([t,id])=>`<a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener">${esc(t)}</a>`;
 const quit=()=>{const q=$('q');if(q)q.onclick=home};
@@ -718,16 +769,17 @@ const WARM=[
  ['Lip trill','Blow air through loose, closed lips so they flutter: “brrrr”. Slide the pitch up and down. It relaxes the lips and keeps the air moving.'],
  ['Tongue stretch','Put the tongue tip behind your bottom front teeth and push the middle of the tongue forward and out. Hold, relax, repeat. A loose tongue makes R, L and the vowels easier.'],
  ['Jaw drop','Let your jaw fall open, loose, then close. Yawn if it comes. American /ɑ/ and /æ/ need a lower jaw than most Arabic vowels.'],
+ ['Chest voice','Put a hand on your chest and say a relaxed, low “uh-huh”. Feel it vibrate. American speech sits lower and looser than most people expect; zAmericanEnglish calls it chest resonance.'],
  ['Hum a slide','Hum “mmm” from low to high and back down, like a siren. Feel the buzz in your lips. This is the up-down shape of a strong syllable.']];
 function warmUp(u,i=0){
  if(i>=WARM.length)return ruleCard(u);
  const [t,d]=WARM[i];
  const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">Warm-up ${i+1} / ${WARM.length}</span></div>
- <h2>${esc(t)}</h2><div class="card"><p style="font-size:19px;margin:0">${esc(d)}</p><div class="big" id="tm">15</div>${i===3?'<button class="ghost" id="sl" style="width:100%">♪ Hear the slide</button>':''}</div>
+ <h2>${esc(t)}</h2><div class="card"><p style="font-size:19px;margin:0">${esc(d)}</p><div class="big" id="tm">15</div>${i===WARM.length-1?'<button class="ghost" id="sl" style="width:100%">♪ Hear the slide</button>':''}</div>
  <div class="row"><button class="ghost" id="sk">Skip warm-up</button><button class="acc" id="nx">Next</button></div>`);
  quit();
  $('sk').onclick=()=>ruleCard(u);$('nx').onclick=()=>warmUp(u,i+1);
- if(i===3)$('sl').onclick=()=>hum({beats:[{s:1},{s:1},{s:1}],rise:false});
+ if(i===WARM.length-1)$('sl').onclick=()=>hum({beats:[{s:1},{s:1},{s:1}],rise:false});
  let n=15;const iv=setInterval(()=>{if(!live(my))return clearInterval(iv);n--;const tm=$('tm');if(tm)tm.textContent=n>0?n:'✓';if(n<=0)clearInterval(iv)},1000);
 }
 
@@ -749,12 +801,13 @@ function nextUp(){
 }
 /* ---------- home: four tabs ---------- */
 let TAB=S.tab||'today';
-const TABS=[['today','◉','Today'],['course','☰','Course'],['sounds','ʃ','Sounds'],['settings','⚙','Settings']];
-function unitBtn(u){const b=document.createElement('button');b.className='unit';const n=(S.units[u.id]||{}).sessions||0;const pc=lastPct(u.id);const done=u.id==='test'?(S.test?'done '+S.test.score:'start here'):n?(mastery(u.id)==='mastered'?'★ ':'')+n+(n===1?' session':' sessions')+(pc!==null?' · '+pc+'%':''):'new';b.innerHTML=`<span><b>${esc(u.title)}</b><span class="mute">${esc(u.sub)}</span></span><span class="pill ${u.kind?'':'m-'+mastery(u.id)}">${done}</span>`;b.onclick=()=>u.kind==='test'?testStart():ruleCard(u);return b}
+const ICON={today:'<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9z" fill="currentColor" fill-rule="evenodd"/>',course:'<path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v15H5.5A1.5 1.5 0 0 1 4 17.5zM13 4h5.5c.8 0 1.5.7 1.5 1.5v12c0 .8-.7 1.5-1.5 1.5H13z" fill="currentColor"/>',sounds:'<path d="M3 12h2M7 8v8M11 4v16M15 7v10M19 10v4M21 12h0" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>',settings:'<path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM10.6 2h2.8l.5 2.6 1.9.8 2.2-1.5 2 2-1.5 2.2.8 1.9 2.6.5v2.8l-2.6.5-.8 1.9 1.5 2.2-2 2-2.2-1.5-1.9.8-.5 2.6h-2.8l-.5-2.6-1.9-.8-2.2 1.5-2-2 1.5-2.2-.8-1.9L2 13.4v-2.8l2.6-.5.8-1.9-1.5-2.2 2-2 2.2 1.5 1.9-.8z" fill="currentColor" fill-rule="evenodd"/>'};
+const TABS=[['today','','Today'],['course','','Course'],['sounds','','Sounds'],['settings','','Settings']];
+function unitBtn(u){const b=document.createElement('button');b.className='unit';const n=(S.units[u.id]||{}).sessions||0;const pc=lastPct(u.id);const done=u.id==='test'?(S.test?'done '+S.test.score:'start here'):n?(mastery(u.id)==='mastered'?'★ ':'')+n+(n===1?' session':' sessions')+(pc!==null?' · '+pc+'%':''):'new';const mi=modOf(u.id);b.style.setProperty('--mc',MCOL[mi]);b.innerHTML=`<span class="uic">${esc(MICO[mi])}</span><span class="ut"><b>${esc(u.title)}</b><span class="mute">${esc(u.sub)}</span></span><span class="pill ${u.kind?'':'m-'+mastery(u.id)}">${done}</span>`;b.onclick=()=>u.kind==='test'?testStart():ruleCard(u);return b}
 function home(tab){
  dropClips();
  if(tab&&TABS.some(t=>t[0]===tab)){TAB=tab;S.tab=tab;save()}
- const nav='<nav class="nav">'+TABS.map(([k,i,l])=>`<button data-t="${k}" class="${k===TAB?'on':''}"><span class="ni">${i}</span>${l}</button>`).join('')+'</nav>';
+ const nav='<nav class="nav">'+TABS.map(([k,i,l])=>`<button data-t="${k}" class="${k===TAB?'on':''}"><svg class="ni" viewBox="0 0 24 24" width="22" height="22">${ICON[k]}</svg>${l}</button>`).join('')+'</nav>';
  const my=h(`<div id="tab"></div>${nav}`);
  app.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>home(b.dataset.t));
  const T=$('tab');
@@ -766,7 +819,7 @@ function tabToday(T){
  if(t){const weak=Object.entries(t.byUnit).filter(([u,v])=>v.ok<v.n).map(([u])=>UNIT_NAMES[u]||u);tgt=`<div class="card small"><b>Your targets from the test:</b> ${weak.length?esc(weak.join(' · ')):'none missed in listening. Work through the course in order, and listen closely to your own recordings.'}</div>`}
  const started=COURSE.filter(u=>(S.units[u.id]||{}).sessions).length,total=COURSE.reduce((a,u)=>a+((S.units[u.id]||{}).sessions||0),0);
  const days=S.days||[],wk=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return dayStr(d)});
- T.innerHTML=`<h1>Pronounce</h1><p class="mute">American accent, 10–15 minutes a day. Hear it → say it → use it.</p>
+ T.innerHTML=`<div class="appbar"><span class="logo">ə</span><span><b>Pronounce</b><span class="mute small" style="display:block">American accent, daily</span></span><span class="chip">${streak()?'🔥 '+streak():'Day 1'}</span></div>
  ${tgt}<div id="nextup"></div>
  <div class="card small" id="plan"><div class="top"><b>Today</b><span class="mute">${streak()?'Streak: '+streak()+' day'+(streak()>1?'s':''):'Start a streak today'}</span></div><div id="pl"></div>
  <div class="top" style="margin-top:10px"><span class="mute">This week</span><span class="wk">${wk.map(d=>`<i class="${days.includes(d)?'on':''}" title="${d}"></i>`).join('')}</span></div>
@@ -799,8 +852,8 @@ function tabCourse(T){
  <p class="mute small">Lessons follow zAmericanEnglish's phonetics and accent courses, reordered for Arabic speakers, plus units from Clear Speech, Iowa State, Baruch College and clinical research. Each unit links to Rachel's English videos on the same topic.</p>`;
  const box=$('mods');
  MODULES.forEach((m,mi)=>{const us=m.ids.map(id=>UBY[id]).filter(Boolean);const st=us.filter(u=>u.kind==='test'?S.test:(S.units[u.id]||{}).sessions).length;
-  const d=document.createElement('details');d.className='card mod';if(us.includes(nu)||(!S.test&&mi===0))d.open=true;
-  d.innerHTML=`<summary><span><b>${mi?mi+'. ':''}${esc(m.t)}</b><span class="mute small" style="display:block;font-weight:400">${esc(m.d)}</span></span><span class="pill">${us.some(u=>!u.kind&&mastery(u.id)==='mastered')?'★'+us.filter(u=>!u.kind&&mastery(u.id)==='mastered').length+' · ':''}${st}/${us.length}</span></summary>`;
+  const d=document.createElement('details');d.className='card mod';d.style.setProperty('--mc',MCOL[mi]);if(us.includes(nu)||(!S.test&&mi===0))d.open=true;
+  d.innerHTML=`<summary><span class="mbadge">${esc(MICO[mi])}</span><span style="flex:1"><b>${mi?mi+'. ':''}${esc(m.t)}</b><span class="mute small" style="display:block;font-weight:400">${esc(m.d)}</span><span class="mprog"><i style="width:${Math.round(100*st/us.length)}%"></i></span></span><span class="pill">${us.some(u=>!u.kind&&mastery(u.id)==='mastered')?'★'+us.filter(u=>!u.kind&&mastery(u.id)==='mastered').length+' · ':''}${st}/${us.length}</span></summary>`;
   us.forEach(u=>d.append(unitBtn(u)));box.append(d)});
 }
 function tabSounds(T){
@@ -853,7 +906,7 @@ function lcRound(items,{title,stepN,onEnd,count}){
   const q=pair?(opts.some(x=>x.includes(' '))?'Which one did you hear? Voices change on purpose.':'Which word did you hear? Voices change on purpose.'):it.q?it.q:it.word?'Which word was the strong one?':it.stress?'Which syllable was the strong one?':'Which ending sound did you hear?';
   const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">${i+1} / ${trials.length}</span></div>${steps(stepN)}
   <h2>${esc(title)}</h2><p class="mute">${q}</p>
-  <div class="card">${!pair&&it.ctx?`<p style="font-size:20px;font-weight:600;margin:0 0 4px">${esc(it.ctx)}</p><p class="mute" style="margin:0">Reply:</p>`:''}${pair||!it.hint?'':`<div class="big" style="font-size:30px">${esc(it.hint)}</div>`}${!pair&&it.noaudio?'':'<div class="row"><button class="pri" id="again">▶ Play again</button></div>'}<div class="opts" id="o"></div><div class="fb" id="fb"></div></div><div id="nx"></div>`);
+  <div class="card">${!pair&&it.ctx?`<p style="font-size:20px;font-weight:600;margin:0 0 4px">${esc(it.ctx)}</p><p class="mute" style="margin:0">Reply:</p>`:''}${pair||!it.hint?'':`<div class="big" style="font-size:30px">${esc(it.hint)}</div>`}${!pair&&it.noaudio?'':'<div class="pb"><button class="playbig" id="again" aria-label="Play again"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></button><span class="mute small">Play again</span></div>'}<div class="opts" id="o"></div><div class="fb" id="fb"></div></div><div id="nx"></div>`);
   quit();
   let answered=false,src=null;
   const o=$('o');
@@ -885,9 +938,10 @@ function ruleCard(u){
  (u.pairs||[]).flat().concat(u.say.filter(x=>typeof x==='string')).forEach(w=>human(w));
  const st=S.units[u.id]||{sessions:0};
  h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">Session ${st.sessions+1}</span></div>${steps(0)}
- <h2>${esc(u.title)}</h2>
- <div class="card"><ul class="rule">${u.rule.map(r=>`<li>${r}</li>`).join('')}</ul><div class="ar">${u.ar}</div></div>
- ${u.videos.length||RQ[u.id]?`<div class="card small"><b>Watch (optional):</b> ${u.videos.map(vlink).concat(RQ[u.id]?[rlink(u)]:[]).join(' · ')}</div>`:''}${u.src?`<p class="mute small">${esc(u.src)}</p>`:''}
+ <div class="uhead" style="--mc:${MCOL[modOf(u.id)]}"><span class="uic big2">${esc(MICO[modOf(u.id)])}</span><span><span class="mtag">${esc(MODULES[modOf(u.id)].t)}</span><h2 style="margin:2px 0 0">${esc(u.title)}</h2></span></div>
+ <div class="card"><ol class="rule">${u.rule.map(r=>`<li>${r}</li>`).join('')}</ol></div>
+ <div class="artip"><div class="artl">للمتحدث العربي</div><div class="ar">${u.ar}</div></div>
+ ${u.videos.length||RQ[u.id]?`<div class="card small"><b>Watch (optional)</b><div class="vchips">${u.videos.map(vlink).concat(RQ[u.id]?[rlink(u)]:[]).join('')}</div></div>`:''}${u.src?`<p class="mute small">${esc(u.src)}</p>`:''}
  <div class="row"><button class="ghost" id="wu">1-min warm-up</button><button class="pri" id="go">Start · Hear</button></div>`);
  quit();
  $('wu').onclick=()=>warmUp(u);
