@@ -110,6 +110,8 @@ details.mod .unit{border-left-width:4px}
 .chip{font-size:14px;font-weight:700;padding:6px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
 .next{box-shadow:0 8px 22px rgb(252 163 17/.3)}
 .nav .ni{margin-bottom:1px}
+.hintb{min-height:38px;padding:6px 12px;font-size:14px;margin-top:8px}.hint{background:light-dark(#fff4db,#2a2412);border-radius:12px;padding:10px 12px;font-size:15px;margin:10px 0 0}
+details.tips{margin-top:12px;border-top:1px dashed var(--line);padding-top:8px}details.tips summary{cursor:pointer;font-weight:600;font-size:15px}
 .chips button{min-height:40px;padding:6px 12px;font-size:15px;white-space:normal;text-align:left}
 </style>
 </head>
@@ -133,6 +135,7 @@ const IP=(w,opts,a)=>({play:w,opts,ai:a,hint:w,show:w+' = '+opts[a],q:'Which tra
 const GF=(s,gap,opts,a)=>({play:s,opts,ai:a,hint:gap,show:s,q:'Which small word fills the gap?'});
 const CG=(w,k,show)=>({play:w,opts:['soft (s / j)','hard (k / g)'],ai:k,hint:w,show:show||(w+' → '+(k?'hard':'soft')),q:'Soft or hard C/G?'});
 const AT=(t,k)=>({play:t,opts:['weak -ət (adjective/noun)','full -ate (verb)'],ai:k,hint:t,show:t+' → '+(k?'-ate (verb)':'-ət'),q:'How did the -ate ending sound?'});
+const UK=(w,k)=>({play:k?'uk:'+w:w,opts:['American','British'],ai:k,hint:w,show:w+' → '+(k?'British':'American'),q:'American or British accent?'});
 const UNITS=[
  {id:'test',title:'Placement test',sub:'3 minutes · find your targets',kind:'test'},
  {id:'u1',title:'P vs B',sub:'Puff of air or a buzz',
@@ -391,12 +394,20 @@ const UNITS=[
   say:[{t:'I\'ll call you.',show:'I\'ll CALL you.'},{t:'I\'d like that.',show:'I\'d LIKE that.'},{t:'I should\'ve called.',show:'I SHOULDa CALLED.'},{t:'It\'ll be fine.',show:'it\'ll be FINE.'},{t:'I won\'t go.',show:'I WON\'T go.'},{t:'They\'re over there.',show:'they\'re over THERE.'},{t:'We couldn\'t find it.',show:'we COULDn\'t FIND it.'},{t:'You\'d better hurry.',show:'you\'d BETter HURry.'}],
   use:['I\'ll call you when I\'m done.','I should\'ve known it\'d rain.','We\'d love to, but we can\'t.','They\'re over there with their kids.'],
   videos:[['P13 · won\'t vs want','T5CWmfET7vY'],['A20 · Tim And Danny Saw a Zombie','7QEhbnc2lPs']]},
+ {id:'u33',title:'American or British?',sub:'hear the accent in one word',
+  rule:['You will hear both accents in films, podcasts and at work. Knowing the difference helps you understand both and choose American on purpose.','<b>R after a vowel</b>: American says it (<i>car, here, better</i>); British usually drops it.','<b>T between vowels</b>: American flaps it to a soft D (<i>water</i> = “wadder”); British keeps a crisp T.','<b>“a” in dance, can\'t, ask, bath</b>: American uses /æ/ (as in cat); British often uses a long “ah”.','<b>“o” in hot, stop</b>: American /ɑ/ (open, unrounded); British /ɒ/ (short, rounded). <b>go, home</b>: American /oʊ/, British /əʊ/.','<b>new, Tuesday</b>: American “noo, TOOZ-day”; British “nyoo, TYOOZ-day”. Some words differ completely: <i>tomato</i> (to-MAY-to vs to-MAH-to), <i>schedule</i> (SKEJ vs SHED).'],
+  ar:'معظم ما ندرسه في المدارس العربية بريطاني، لكن معظم ما نسمعه في الأفلام والعمل أمريكي. ميّز بينهما بثلاث علامات: الراء بعد الحركة، والتاء التي تصبح دالاً خفيفة، والفتحة في <bdi dir="ltr">dance</bdi>.',
+  check:'R after vowels? Soft D for T? /æ/ in dance?',
+  hear:['water','better','party','car','here','dance','can\'t','ask','hot','go','new','tomato'].flatMap(w=>[UK(w,0),UK(w,1)]),
+  say:[{t:'water',show:'WAH-der (American)'},{t:'better',show:'BED-er (American)'},{t:'car',show:'car, with R'},{t:'dance',show:'dæns (as in cat)'},{t:'can\'t',show:'kænt (as in cat)'},{t:'tomato',show:'tə-MAY-doh'},{t:'new',show:'noo'},{t:'hot',show:'hɑt (open jaw)'}],
+  use:['Can I have a glass of water?','Let\'s go to the party after the dance.','I can\'t find my car.','The new schedule starts on Tuesday.'],
+  videos:[['A2 · American vs British','bI_NJIBq5uI'],['P13 · hard words US vs UK','T5CWmfET7vY']],src:'British audio: Kokoro voices bf_emma and bm_george.'},
 ];
 const TEST_PAIRS=[['pin','bin'],['pack','back'],['bit','bet'],['ship','sheep'],['bad','bed'],['late','let'],['coat','cot'],['fan','van'],['rice','rise'],['pull','bull'],['live','leave'],['gate','get']];
 const TEST_MAP={pin:'u1',pack:'u1',pull:'u1',bit:'u2',ship:'u2',bad:'u2',live:'u2',late:'u3',gate:'u3',coat:'u3',fan:'u5',rice:'u5'};
 const UNIT_NAMES={u1:'P vs B',u2:'Short front vowels',u3:'"ay" and "oh" glides',u5:'F vs V, S vs Z'};
 /* search terms for Rachel's English (YouTube channel) per unit: we link to a channel search, not copied content */
-const RQ={u1:'P vs B',u2:'IH vs EE vowels',u3:'AY diphthong OH diphthong',u4:'word stress schwa',u5:'F vs V',u6:'ED endings',u7:'American R',u8:'UH vs AH vowels',u9:'sentence stress rhythm',u10:'can can\'t intonation',u11:'compound words stress',u12:'Flap T Stop T',u13:'linking words',u14:'TH sound',u15:'thought groups',u16:'contrastive stress',u17:'S ending Z sound',u18:'thirteen thirty',u19:'silent letters',u20:'gonna wanna reductions',u21:'medical words pronunciation',u22:'W vs V',u23:'CH vs SH',u24:'diphthongs',u25:'R controlled vowels',u26:'word stress rules',u27:'commonly mispronounced words',u28:'IPA',u29:'weak forms',u30:'spelling rules pronunciation',u31:'noun verb stress',u32:'contractions'};
+const RQ={u1:'P vs B',u2:'IH vs EE vowels',u3:'AY diphthong OH diphthong',u4:'word stress schwa',u5:'F vs V',u6:'ED endings',u7:'American R',u8:'UH vs AH vowels',u9:'sentence stress rhythm',u10:'can can\'t intonation',u11:'compound words stress',u12:'Flap T Stop T',u13:'linking words',u14:'TH sound',u15:'thought groups',u16:'contrastive stress',u17:'S ending Z sound',u18:'thirteen thirty',u19:'silent letters',u20:'gonna wanna reductions',u21:'medical words pronunciation',u22:'W vs V',u23:'CH vs SH',u24:'diphthongs',u25:'R controlled vowels',u26:'word stress rules',u27:'commonly mispronounced words',u28:'IPA',u29:'weak forms',u30:'spelling rules pronunciation',u31:'noun verb stress',u32:'contractions',u33:'American vs British accent'};
 const rlink=u=>RQ[u.id]?`<a href="https://www.youtube.com/@rachelsenglish/search?query=${encodeURIComponent(RQ[u.id])}" target="_blank" rel="noopener">Rachel's English: “${esc(RQ[u.id])}”</a>`:'';
 const PARAGRAPH='Please call Stella. Ask her to bring these things with her from the store: six spoons of fresh snow peas, five thick slabs of blue cheese, and maybe a snack for her brother Bob.';
 /* ---------- Sound library: every General American sound ---------- */
@@ -458,7 +469,7 @@ const MODULES=[
  {t:'Words',d:'Stress, suffixes, endings, spelling rules, tricky words',ids:['u4','u26','u31','u6','u17','u19','u30','u27']},
  {t:'Connected speech',d:'Rhythm, weak forms, contractions, linking, reductions',ids:['u9','u29','u32','u13','u20','u11']},
  {t:'Melody',d:'Intonation, thought groups, focus',ids:['u10','u15','u16']},
- {t:'Real life',d:'Numbers, abbreviations, medical words',ids:['u18','u21']},
+ {t:'Real life',d:'Numbers, medical words, American vs British',ids:['u18','u21','u33']},
  {t:'Phonetics',d:'Read the IPA (see also the Sounds tab)',ids:['u28']}];
 const UBY=Object.fromEntries(UNITS.map(u=>[u.id,u]));
 const MCOL=['#64748b','#2f6fe4','#d6336c','#7c4ddb','#0f9488','#d9480f','#2b9a3e','#0b86a8'];
@@ -511,7 +522,9 @@ const MILESTONES=[
  ['First unit mastered',()=>COURSE.some(u=>mastery(u.id)==='mastered')],
  ['10 units mastered',()=>COURSE.filter(u=>mastery(u.id)==='mastered').length>=10],
  ['Ear challenge 18/20 or better',()=>(S.best||0)>=18],
- ['25 sentences written',()=>((S.lw||{}).n||0)>=25]];
+ ['25 sentences written',()=>((S.lw||{}).n||0)>=25],
+ ['5 tongue twisters timed',()=>Object.keys(S.tw||{}).length>=5],
+ ['Every sound joke read',()=>(S.jk||[]).length>=JOKES.length]];
 /* streak milestones stay earned even after a streak ends */
 function milestones(){S.ms=S.ms||[];const got=MILESTONES.filter(([n,f])=>{try{return f()}catch(e){return false}}).map(([n])=>n);got.forEach(n=>{if(!S.ms.includes(n))S.ms.push(n)});save();return S.ms}
 
@@ -799,6 +812,90 @@ function nextUp(){
  const least=units.slice().sort((a,b)=>n(a)-n(b))[0];
  return {u:least,why:'Practised least so far'};
 }
+/* ---------- hints: one listening hint per unit, shown on request in Hear and after a miss ---------- */
+const LH={u1:'Listen for the puff of air after P. B has no puff and sounds softer.',u2:'sheep is longer and tighter; ship is short and relaxed. For bad, listen for the wide, open “a”.',u3:'ay and oh slide at the end (late ends in a tiny y, coat in a tiny w). A flat, short vowel means the other word.',u4:'The strong syllable is longer and higher. Weak syllables sound like a quick “uh”.',u5:'V and Z buzz; F and S hiss. The vowel before V or Z is also longer.',u6:'After a voiceless sound, -ed is a quick T. Only after T or D do you hear an extra syllable.',u7:'R colors the whole vowel. Without R the vowel sounds short and clean.',u8:'cup is short and central; cop has a wide-open jaw. full is short and loose; fool is long and rounded.',u9:'Content words (nouns, verbs) are long and clear; the small words go by fast.',u10:'can is quick (kən); can\'t has a full “æ” and is stressed. A rising end means a yes/no question.',u11:'Compound nouns: the first part is strong. Phrasal verbs: the little word at the end is strong.',u12:'Between vowels T becomes a soft D. Before N it stops in the throat. After N it may vanish.',u13:'Listen for the jump: the last sound of one word moves onto the next word.',u14:'TH has a soft hiss or buzz with no hard start; T and D start with a tap. NG ends in the nose, with no g.',u15:'Listen for the small pause: it shows where one idea ends.',u16:'Read the question: the answer stresses the word that is new or corrected.',u17:'After s, sh, ch or j sounds you hear an extra syllable “iz”. After a voiced sound you hear a buzzing Z.',u18:'-teen is long and stressed at the end; -ty is stressed at the start, with a soft D.',u19:'Count the beats on your fingers, not the letters.',u20:'The short forms blend: gonna has no “going”, wanna has no T.',u21:'Listen for the longest, highest syllable; endings like -osis and -itis pull the stress.',u22:'W starts with round lips and no hiss; V has a buzzy hiss from teeth on the lip.',u23:'CH starts with a stop, like T; SH is smooth from the start. J buzzes; Y is a soft glide.',u24:'These vowels move: listen for the glide at the end. A vowel that stays still is the other word.',u25:'Listen to the vowel before the R: open “ah” (car), round “oh” (four), short “ih” (here), “eh” (air).',u26:'Find the suffix first: it tells you where the stress is.',u27:'Count syllables and listen for silent letters. Trust the sound, not the spelling.',u28:'Say the word slowly in your head and match each sound to a symbol.',u29:'The missing word is short and weak. Use the grammar to pick it.',u30:'Is the vowel long (it says its name) or short? Is the C or G before e, i or y?',u31:'Noun: strong first part. Verb: strong second part. -ate verbs end in a full “ate”.',u32:'Listen for a tiny extra sound: a quick L for \'ll, a quick D for \'d.',u33:'British: no R after vowels, a crisp T, “ah” in dance. American: R, a soft D for T, “æ” in dance.'};
+const ITEM_UNIT=new Map();UNITS.forEach(u=>(u.hear||u.pairs||[]).forEach(it=>ITEM_UNIT.set(it,u)));
+const hintFor=it=>{const u=ITEM_UNIT.get(it);return u&&LH[u.id]||''};
+/* tip of the day: changes daily */
+const TIPS=['Record yourself once a day, even for 10 seconds. Your ear improves faster when it hears your own voice.','Shadow podcasts you like: play a sentence, pause, copy the melody before the words.','Americans relax the jaw and lips. If your mouth feels tense, you are probably over-pronouncing.','In most sentences, only 3 or 4 words are stressed. Let the rest go by fast.','When a word is hard, say it backwards by syllables: ty-ci-tri-lec-e → e-lec-TRIC-i-ty.','Exaggerate in practice, relax in real life. Practice is the gym, conversation is the game.','Listen to the same short clip 5 times: first for meaning, then for stress, then for linking.','A strong syllable is longer, louder and higher. Length matters most.','Watch native speakers\' mouths on video with the sound off. You will see the jaw drop on stressed vowels.','Don\'t aim for zero accent. Aim to be easy to understand: stress and rhythm matter more than single sounds.','Mirror practice: TH needs the tongue visible between the teeth; V needs teeth on the lip.','The schwa “ə” is the most common sound in English. Master it and you sound more natural at once.','Say “uh-huh” (yes) and “uh-uh” (no) the American way: same sounds, different melody.','If you can hum the melody of a sentence, you are halfway to saying it naturally.','Fast speech is not more words per second, it is shorter weak words. Train your ear for the small words.','Learn new words with their stress: write them as phoTOGraphy, not photography.','Before a meeting, warm up for one minute: lip trills, jaw drops, a hum slide.','Your Arabic is a strength: you already have TH (ث، ذ), SH (ش) and J (ج).','When you\'re unsure how to say a word, check a dictionary\'s audio, then say it 5 times aloud.','Pausing in the right place makes you sound more fluent than speaking fast.','Listen for “gonna, wanna, gotta” in TV shows; you will start hearing them everywhere.','Smile less on /ɪ/: ship stays relaxed. Smiling turns it into sheep.','American R never taps. If your tongue touches the roof of your mouth, it is the Arabic R.','Tired? Do just the Ear challenge. Two minutes of listening still counts.'];
+const tipToday=()=>{const d=new Date();return TIPS[(d.getFullYear()*372+d.getMonth()*31+d.getDate())%TIPS.length]};
+
+/* ---------- fun corner: tongue twisters and sound jokes ---------- */
+const TWISTERS=[
+ {t:'Peter Piper picked a peck of pickled peppers.',tag:'P',u:'u1'},
+ {t:'Betty Botter bought some butter, but she said the butter\'s bitter.',tag:'B · flap T',u:'u12'},
+ {t:'Vincent and William want very warm vests.',tag:'V vs W',u:'u22'},
+ {t:'Which witch wished the wicked wish?',tag:'W · short i',u:'u22'},
+ {t:'Thirty-three thankful thinkers thought through Thursday.',tag:'TH',u:'u14'},
+ {t:'They then threw the three thick things there.',tag:'voiced and voiceless TH',u:'u14'},
+ {t:'She sells seashells by the seashore.',tag:'S vs SH',u:'u23'},
+ {t:'Chester chose cheap cheese and chewy chocolate.',tag:'CH',u:'u23'},
+ {t:'Sheep should sleep in a shed.',tag:'SH · long ee',u:'u23'},
+ {t:'Red leather, yellow leather.',tag:'R vs L',u:'u7'},
+ {t:'Rory the warrior and Larry the lawyer.',tag:'R · R vowels',u:'u25'},
+ {t:'A big black bug bit a big black bear.',tag:'B · short vowels',u:'u2'},
+ {t:'Fresh French fried fish.',tag:'F · R clusters',u:'u5'},
+ {t:'How much wood would a woodchuck chuck if a woodchuck could chuck wood?',tag:'W · short oo · rhythm',u:'u8'},
+ {t:'Six sleek swans swam swiftly southward.',tag:'S clusters',u:'u6'},
+ {t:'I scream, you scream, we all scream for ice cream.',tag:'linking',u:'u13'}];
+const JOKES=[
+ {q:'Why can\'t a bicycle stand up by itself?',a:'It\'s two tired.',how:'“two” and “too” sound the same: it is too tired (and it has two tires).'},
+ {q:'What do you call a bear with no ears?',a:'A B.',how:'Take the letters e-a-r out of “bear” and only B is left.'},
+ {q:'What\'s a pirate\'s favorite letter?',a:'You\'d think it\'s R, but it\'s the C.',how:'Pirates say “Arrr”, but they love the sea, and “sea” sounds like the letter C.'},
+ {q:'Are you on a diet?',a:'Yes, a seafood diet. I see food, and I eat it.',how:'“seafood” and “see food” sound almost the same; only the stress changes.'},
+ {q:'What do you call a fake noodle?',a:'An impasta.',how:'“impasta” sounds like “impostor” (a fake person), with pasta inside.'},
+ {q:'Why was six afraid of seven?',a:'Because seven eight nine.',how:'“eight” sounds like “ate”: seven ate nine.'},
+ {q:'What do you call a deer with no eyes?',a:'No idea.',how:'“no-eye deer” links into “no idea”: no-eye-dee-er.'},
+ {q:'Why did the cow cross the road?',a:'To get to the udder side.',how:'With a flap T, “other” and “udder” are close, and an udder is part of a cow.'},
+ {q:'Did you hear about the man who lost his whole left side?',a:'He\'s all right now.',how:'“all right” means fine, and also that only his right side is left.'},
+ {q:'What do you call a sleeping bull?',a:'A bulldozer.',how:'A bulldozer is a big machine; a “bull dozer” is a bull that dozes (sleeps).'},
+ {q:'Knock knock. Who\'s there? Lettuce. Lettuce who?',a:'Lettuce in, it\'s cold out here!',how:'In fast speech “let us” reduces to “lettuce”.'},
+ {q:'Knock knock. Who\'s there? Olive. Olive who?',a:'Olive you!',how:'“I love” said fast and relaxed sounds like “olive”.'}];
+function funHome(){
+ h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">Fun corner</span></div><h2>Fun corner</h2><p class="mute">Short, playful practice. It all still trains your mouth and your ear.</p>
+ <button class="unit" id="ft" style="--mc:#d9480f"><span class="uic">👅</span><span class="ut"><b>Tongue twisters</b><span class="mute">${TWISTERS.length} twisters · beat your 3× time</span></span></button>
+ <button class="unit" id="fj" style="--mc:#7c4ddb"><span class="uic">😄</span><span class="ut"><b>Sound jokes</b><span class="mute">${JOKES.length} jokes that work because of pronunciation</span></span></button>
+ <button class="unit" id="fu" style="--mc:#0b86a8"><span class="uic">🇺🇸</span><span class="ut"><b>American or British?</b><span class="mute">Guess the accent from one word</span></span></button>`);
+ quit();$('ft').onclick=()=>twister(0);$('fj').onclick=()=>joke(0);$('fu').onclick=()=>ruleCard(UBY.u33);
+}
+function twister(i){
+ const w=TWISTERS[i],best=(S.tw||{})[i];
+ const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">Twister ${i+1} / ${TWISTERS.length}</span></div>
+ <h2>Tongue twister</h2><span class="pill">${esc(w.tag)}</span>
+ <div class="card"><p style="font-size:24px;font-weight:700;line-height:1.35;margin:0 0 12px">${esc(w.t)}</p>
+ <div class="top" style="margin-bottom:10px"><span class="mute small">Speed</span><span id="sp"></span></div>
+ <div class="row"><button class="pri" id="pl">▶ Listen</button><button id="ec">⇄ Echo ×3</button></div><div class="fb" id="ef"></div></div>
+ <div class="card"><p class="small" style="margin:0 0 6px"><b>3× challenge.</b> <span class="mute">Say it three times in a row, clearly. Tap Start, then Stop when you finish. Accuracy first, then speed.</span></p>
+ <div class="big" id="tm" style="margin:6px 0">${best?best.toFixed(1)+' s':'– s'}</div><p class="mute small" style="text-align:center;margin:0" id="bt">${best?'Your best: '+best.toFixed(1)+' s':'No time yet'}</p>
+ <div id="mic" style="margin-top:10px"></div><div class="row" style="margin-top:10px"><button id="mine" disabled>▶ Listen to me</button></div></div>
+ <div class="row"><button class="ghost" id="pv" ${i?'':'disabled'}>‹ Previous</button><button class="ghost" id="nx" ${i<TWISTERS.length-1?'':'disabled'}>Next ›</button></div>
+ ${UBY[w.u]?`<p class="small" style="text-align:center"><a href="#" id="un">Practise the sound: ${esc(UBY[w.u].title)}</a></p>`:''}`);
+ $('q').onclick=funHome;$('sp').append(speedCtl());
+ const kos=koVoices(w.t),kv=kos.length?pick(kos):null;let run=0;
+ $('pl').onclick=()=>{run++;speak(w.t,{kv})};
+ $('ec').onclick=async()=>{const id=++run,ef=$('ef');for(let k=0;k<3;k++){if(id!==run||!live(my))return;ef.className='fb';ef.textContent='Listen…';const t0=Date.now();await speak(w.t,{kv});if(id!==run||!live(my))return;ef.className='fb ok';ef.textContent='Your turn';await wait(Math.max(1500,(Date.now()-t0)*1.3+500))}if(id===run&&live(my))ef.textContent=''};
+ let t0=0,iv=null,clip=null;
+ const mb=micButton('Start',url=>{clearInterval(iv);if(!live(my))return;const sec=(Date.now()-t0-350)/1000;clip=url;$('mine').disabled=false;$('tm').textContent=sec.toFixed(1)+' s';
+  S.tw=S.tw||{};const prev=S.tw[i];if(sec>2&&(!prev||sec<prev)){S.tw[i]=sec;save();$('bt').textContent=prev?'New best! (was '+prev.toFixed(1)+' s)':'First time saved.'}else $('bt').textContent='Your best: '+(prev?prev.toFixed(1):sec.toFixed(1))+' s';logDay('t')},30000);
+ const st=mb.onclick;mb.onclick=async()=>{const was=!!recState;await st();if(!was&&recState){run++;stopAudio();t0=Date.now();clearInterval(iv);iv=setInterval(()=>{if(!live(my))return clearInterval(iv);const tm=$('tm');if(tm)tm.textContent=((Date.now()-t0)/1000).toFixed(1)+' s'},100)}};
+ $('mic').append(mb);$('mine').onclick=()=>playMine(clip);
+ $('pv').onclick=()=>twister(i-1);$('nx').onclick=()=>twister(i+1);
+ if($('un'))$('un').onclick=e=>{e.preventDefault();ruleCard(UBY[w.u])};
+}
+function joke(i){
+ const j=JOKES[i];
+ const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">Joke ${i+1} / ${JOKES.length}</span></div>
+ <h2>Sound joke</h2><div class="card"><p style="font-size:22px;font-weight:700;margin:0">${esc(j.q)}</p>
+ <div id="ans" style="margin-top:14px"><button class="acc" id="rv" style="width:100%">Show the answer</button></div></div><div id="why"></div>
+ <div class="row"><button class="ghost" id="pv" ${i?'':'disabled'}>‹ Previous</button><button class="ghost" id="nx" ${i<JOKES.length-1?'':'disabled'}>Next ›</button></div>`);
+ $('q').onclick=funHome;
+ $('rv').onclick=()=>{$('ans').innerHTML=`<p style="font-size:22px;font-weight:800;margin:0;border-left:5px solid var(--acc);padding-left:12px">${esc(j.a)}</p><button class="ghost" id="pa" style="width:100%;margin-top:10px">▶ Hear it</button>`;
+  $('pa').onclick=()=>speak(j.a);speak(j.a);
+  $('why').innerHTML=`<div class="artip" style="text-align:left"><p class="small" style="margin:0"><b>Why it's funny:</b> ${esc(j.how)}</p></div>`;
+  S.jk=S.jk||[];if(!S.jk.includes(i)){S.jk.push(i);save()}};
+ $('pv').onclick=()=>joke(i-1);$('nx').onclick=()=>joke(i+1);
+}
+
 /* ---------- home: four tabs ---------- */
 let TAB=S.tab||'today';
 const ICON={today:'<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9z" fill="currentColor" fill-rule="evenodd"/>',course:'<path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v15H5.5A1.5 1.5 0 0 1 4 17.5zM13 4h5.5c.8 0 1.5.7 1.5 1.5v12c0 .8-.7 1.5-1.5 1.5H13z" fill="currentColor"/>',sounds:'<path d="M3 12h2M7 8v8M11 4v16M15 7v10M19 10v4M21 12h0" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>',settings:'<path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM10.6 2h2.8l.5 2.6 1.9.8 2.2-1.5 2 2-1.5 2.2.8 1.9 2.6.5v2.8l-2.6.5-.8 1.9 1.5 2.2-2 2-2.2-1.5-1.9.8-.5 2.6h-2.8l-.5-2.6-1.9-.8-2.2 1.5-2-2 1.5-2.2-.8-1.9L2 13.4v-2.8l2.6-.5.8-1.9-1.5-2.2 2-2 2.2 1.5 1.9-.8z" fill="currentColor" fill-rule="evenodd"/>'};
@@ -841,10 +938,11 @@ function tabToday(T){
  const plan=[[due0?'Review · '+due0+' due':(L.r?'Review':'Review · nothing due'),!!L.r||!due0,()=>reviewStart(),!due0],['Session: '+nu.u.title,!!L.s,()=>nu.u.kind==='test'?testStart():ruleCard(nu.u)],['Ear challenge · 20 sounds'+(S.best?' · best '+S.best:''),L.c!==undefined,challengeStart]];
  plan.forEach(([t,ok,f,off])=>{const b=document.createElement('button');b.className='planrow'+(ok?' ok':'');b.innerHTML=`<span class="ck">${ok?'✓':'○'}</span><span>${esc(t)}</span>`;if(off)b.disabled=true;else b.onclick=f;$('pl').append(b)});
  const mz=$('ms'),have=S.ms||[];MILESTONES.forEach(([n])=>{const r=document.createElement('div');r.className='small';r.style.margin='4px 0';r.innerHTML=(have.includes(n)?'<b style="color:var(--ok)">✓</b> ':'<span class="mute">○</span> ')+'<span class="'+(have.includes(n)?'':'mute')+'">'+esc(n)+'</span>';mz.append(r)});
+ {const tp=document.createElement('div');tp.className='artip';tp.innerHTML=`<p class="small" style="margin:0"><b>💡 Tip of the day</b><br>${esc(tipToday())}</p>`;$('extra').before(tp)}
  const ex=$('extra'),due=revDue().length;
  const rb=document.createElement('button');rb.className=due?'acc':'ghost';rb.style.whiteSpace='normal';rb.innerHTML=due?`↻ Review · ${due} due`:'↻ Review';rb.disabled=!due;rb.onclick=reviewStart;
  const lb=document.createElement('button');lb.className='ghost';lb.style.whiteSpace='normal';lb.textContent='✎ Listen & write';lb.onclick=()=>lwStart();
- ex.append(lb);
+ const fb=document.createElement('button');fb.className='ghost';fb.style.whiteSpace='normal';fb.textContent='😄 Fun corner';fb.onclick=funHome;ex.append(lb,fb);
 }
 function tabCourse(T){
  const nu=nextUp().u;
@@ -906,15 +1004,16 @@ function lcRound(items,{title,stepN,onEnd,count}){
   const q=pair?(opts.some(x=>x.includes(' '))?'Which one did you hear? Voices change on purpose.':'Which word did you hear? Voices change on purpose.'):it.q?it.q:it.word?'Which word was the strong one?':it.stress?'Which syllable was the strong one?':'Which ending sound did you hear?';
   const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">${i+1} / ${trials.length}</span></div>${steps(stepN)}
   <h2>${esc(title)}</h2><p class="mute">${q}</p>
-  <div class="card">${!pair&&it.ctx?`<p style="font-size:20px;font-weight:600;margin:0 0 4px">${esc(it.ctx)}</p><p class="mute" style="margin:0">Reply:</p>`:''}${pair||!it.hint?'':`<div class="big" style="font-size:30px">${esc(it.hint)}</div>`}${!pair&&it.noaudio?'':'<div class="pb"><button class="playbig" id="again" aria-label="Play again"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></button><span class="mute small">Play again</span></div>'}<div class="opts" id="o"></div><div class="fb" id="fb"></div></div><div id="nx"></div>`);
+  <div class="card">${!pair&&it.ctx?`<p style="font-size:20px;font-weight:600;margin:0 0 4px">${esc(it.ctx)}</p><p class="mute" style="margin:0">Reply:</p>`:''}${pair||!it.hint?'':`<div class="big" style="font-size:30px">${esc(it.hint)}</div>`}${!pair&&it.noaudio?'':'<div class="pb"><button class="playbig" id="again" aria-label="Play again"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></button><span class="mute small">Play again</span></div>'}<div class="opts" id="o"></div><div class="fb" id="fb"></div><div id="hn"></div></div><div id="nx"></div>`);
   quit();
   let answered=false,src=null;
   const o=$('o');
+  const hint=hintFor(it);if(hint){const hb=document.createElement('button');hb.className='ghost hintb';hb.textContent='💡 Hint';hb.onclick=()=>{$('hn').innerHTML=`<p class="hint">💡 ${esc(hint)}</p>`};$('hn').append(hb)}
   if(!pair)o.style.gridTemplateColumns=`repeat(${it.stress?opts.length:Math.min(opts.length,opts.some(x=>x.length>6)?2:3)},minmax(0,1fr))`;
   if(opts.some(x=>x.length>10)||opts.length>4)o.classList.add('wd');
   if(!pair&&it.word)o.classList.add('wd');
   const ai=pair?opts.indexOf(target):it.ai;
-  opts.forEach((w,k)=>{const b=document.createElement('button');b.textContent=w;b.onclick=async()=>{if(answered||!live(my))return;answered=true;const right=k===ai;if(right)ok++;log.push({it,set:pair?it:[it.play||it.show],target:pair?target:(it.play||it.show),right,noaudio:!pair&&!!it.noaudio});b.classList.add(right?'right':'wrong');o.children[ai].classList.add('right');const fb=$('fb');fb.className='fb '+(right?'ok':'no');
+  opts.forEach((w,k)=>{const b=document.createElement('button');b.textContent=w;b.onclick=async()=>{if(answered||!live(my))return;answered=true;const right=k===ai;if(right)ok++;if(!right&&hint)$('hn').innerHTML=`<p class="hint">💡 ${esc(hint)}</p>`;else if(right){const hb=app.querySelector('.hintb');if(hb)hb.remove()}log.push({it,set:pair?it:[it.play||it.show],target:pair?target:(it.play||it.show),right,noaudio:!pair&&!!it.noaudio});b.classList.add(right?'right':'wrong');o.children[ai].classList.add('right');const fb=$('fb');fb.className='fb '+(right?'ok':'no');
    const nx=()=>{if(!live(my))return;const n=document.createElement('button');n.className='acc';n.style.width='100%';n.textContent='Next';n.onclick=()=>{i++;next()};$('nx').append(n)};
    if(!pair){fb.textContent=(right?'Right: ':'It was: ')+it.show;nx();if(!it.noaudio)await playWord(target,src);return}
    fb.textContent=right?'Right. Compare them, same voice:':'It was “'+target+'”. Compare them, same voice:';
@@ -959,7 +1058,7 @@ function sayRound(u,res){
   <h2>Say it</h2><p class="mute">Listen, record yourself, then compare. Check: ${esc(u.check)}</p>
   <div class="card">${same?`<div class="big" style="${show.length>12?'font-size:32px':''}">${esc(show)}</div>`:`<div class="big" style="${w.length>12?'font-size:30px':''}">${esc(w)}</div><p style="text-align:center;font-size:20px;font-weight:600;margin:0;color:var(--mute)">${esc(show)}</p>`}${partner.length?`<p class="mute" style="text-align:center;margin:0">not “${esc(partner.join('” / “'))}”</p>`:''}
   <div class="row" style="margin-top:12px"><button class="pri" id="model">▶ Model</button><button id="mine" disabled>▶ Me</button><button id="ab" disabled>▶ Both</button></div>
-  <div id="mic" style="margin-top:10px"></div><div id="chk" style="margin-top:10px"></div><div class="fb" id="fb"></div></div>
+  <div id="mic" style="margin-top:10px"></div><div id="chk" style="margin-top:10px"></div><div class="fb" id="fb"></div>${SOUNDS.some(x=>x.u===u.id)?`<details class="tips"><summary>💡 Mouth tips</summary>${SOUNDS.filter(x=>x.u===u.id).map(x=>`<p class="small" style="margin:6px 0"><b>/${esc(x.s)}/ ${esc(x.k)}:</b> ${esc(x.how)}</p>`).join('')}</details>`:''}</div>
   <div id="rate" class="row"></div>
   <button class="ghost" id="skip" style="width:100%;margin-top:6px;font-size:15px">Skip this one</button>`);
   quit();
@@ -1029,7 +1128,7 @@ function done(u,res){
  <p class="mute small">Gains from this kind of practice usually show after about 5 weeks of steady use. Short daily sessions are enough.</p>
  <button class="pri" style="width:100%" id="h">Home</button>`);
  $('h').onclick=home;
- const mz=$('miss');if(mz){const seen=new Set();res.lc.log.filter(x=>!x.right).forEach(x=>{if(seen.has(x.target))return;seen.add(x.target);const b=document.createElement('button');b.className='ghost';b.textContent=(x.noaudio?'':'▶ ')+x.target;if(x.noaudio)b.disabled=true;else b.onclick=()=>playWord(x.target,null,{human:false});mz.append(b)})}
+ const mz=$('miss');if(mz){const seen=new Set();res.lc.log.filter(x=>!x.right).forEach(x=>{if(seen.has(x.target))return;seen.add(x.target);const b=document.createElement('button');b.className='ghost';b.textContent=(x.noaudio?'':'▶ ')+x.target.replace(/^uk:/,'British: ');if(x.noaudio)b.disabled=true;else b.onclick=()=>playWord(x.target,null,{human:false});mz.append(b)})}
 }
 
 /* ---------- placement test ---------- */
