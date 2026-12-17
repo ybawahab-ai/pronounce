@@ -112,6 +112,8 @@ details.mod .unit{border-left-width:4px}
 .nav .ni{margin-bottom:1px}
 .hintb{min-height:38px;padding:6px 12px;font-size:14px;margin-top:8px}.hint{background:light-dark(#fff4db,#2a2412);border-radius:12px;padding:10px 12px;font-size:15px;margin:10px 0 0}
 details.tips{margin-top:12px;border-top:1px dashed var(--line);padding-top:8px}details.tips summary{cursor:pointer;font-weight:600;font-size:15px}
+.mg{margin-top:10px}.mgb{margin-top:8px}.mgb canvas{width:100%;height:120px;background:var(--bg);border-radius:12px;border:1px solid var(--line);display:block}
+#extra>button{flex:1 1 40%}
 .chips button{min-height:40px;padding:6px 12px;font-size:15px;white-space:normal;text-align:left}
 </style>
 </head>
@@ -541,6 +543,8 @@ const MILESTONES=[
  ['Ear challenge 18/20 or better',()=>(S.best||0)>=18],
  ['25 sentences written',()=>((S.lw||{}).n||0)>=25],
  ['5 tongue twisters timed',()=>Object.keys(S.tw||{}).length>=5],
+ ['3 fluency checks',()=>(S.flu||[]).length>=3],
+ ['5 words of your own saved',()=>(S.my||[]).length>=5],
  ['Every sound joke read',()=>(S.jk||[]).length>=JOKES.length]];
 /* streak milestones stay earned even after a streak ends */
 function milestones(){S.ms=S.ms||[];const got=MILESTONES.filter(([n,f])=>{try{return f()}catch(e){return false}}).map(([n])=>n);got.forEach(n=>{if(!S.ms.includes(n))S.ms.push(n)});save();return S.ms}
@@ -790,6 +794,7 @@ async function lwStart(round={n:0,ok:0,tot:0}){
   let clip=null;
   $('mic').append(micButton('Record',url=>{if(!live(my))return;clip=url;['mine','ab'].forEach(id=>$(id).disabled=false);playMine(url)},9000));
   $('mine').onclick=()=>playMine(clip);
+  $('ab').parentNode.after(melodyGraph(s,()=>clip));
   $('ab').onclick=async()=>{await speak(s,{kv});if(live(my)&&clip){await wait(300);await playMine(clip)}};
   const finish=()=>{round.n++;S.lw=S.lw||{n:0,ok:0,tot:0};S.lw.n++;S.lw.ok+=nOk;S.lw.tot+=keyW.length;save();logDay('w')};
   $('nx').onclick=()=>{finish();lwStart(round)};
@@ -918,6 +923,115 @@ function joke(i){
  $('pv').onclick=()=>joke(i-1);$('nx').onclick=()=>joke(i+1);
 }
 
+/* ---------- melody graph: your pitch line vs the model's ---------- */
+/* pitch by autocorrelation every 20 ms (70–400 Hz), in semitones around each speaker's own median, trimmed to the voiced part and stretched to the same length */
+async function decodeUrl(url){ACX=ACX||new (window.AudioContext||window.webkitAudioContext)();let b=BUF.get(url);if(!b){b=await ACX.decodeAudioData(await (await fetch(url)).arrayBuffer());BUF.set(url,b)}return b}
+function pitchTrack(buf){
+ const sr=buf.sampleRate,d=buf.getChannelData(0),hop=Math.round(sr*.02),win=Math.round(sr*.04),minL=Math.floor(sr/400),maxL=Math.ceil(sr/70);
+ let peak=0;for(let i=0;i<d.length;i+=8)peak=Math.max(peak,Math.abs(d[i]));const gate=peak*.12;
+ const out=[];
+ for(let s=0;s+win+maxL<d.length;s+=hop){let e=0;for(let i=s;i<s+win;i++)e+=d[i]*d[i];e=Math.sqrt(e/win);
+  if(e<gate*.35){out.push(null);continue}
+  let best=0,bl=0;for(let L=minL;L<=maxL;L+=1){let c=0,n1=0,n2=0;for(let i=s;i<s+win;i+=2){c+=d[i]*d[i+L];n1+=d[i]*d[i];n2+=d[i+L]*d[i+L]}const r=c/Math.sqrt(n1*n2+1e-9);if(r>best){best=r;bl=L}}
+  out.push(best>.55?sr/bl:null)}
+ let a=out.findIndex(x=>x),b=out.length-1;while(b>0&&!out[b])b--;if(a<0)return null;const t=out.slice(a,b+1);
+ const v=t.filter(Boolean).sort((x,y)=>x-y),med=v[v.length>>1];
+ /* drop octave jumps, convert to semitones */
+ const st=t.map(f=>f&&f<med*1.8&&f>med*.55?12*Math.log2(f/med):null);
+ /* 5-point median smoothing; isolated points dropped; clamp to ±9 semitones */
+ return st.map((v,i)=>{if(v===null)return null;const w=st.slice(Math.max(0,i-2),i+3).filter(z=>z!==null);if(w.length<3)return null;w.sort((x,y)=>x-y);return Math.max(-9,Math.min(9,w[w.length>>1]))});
+}
+function drawMelody(cv,model,mine){
+ const W=cv.width=cv.clientWidth*2,H=cv.height=cv.clientHeight*2,x=cv.getContext('2d');x.clearRect(0,0,W,H);
+ const cs=getComputedStyle(document.body);x.strokeStyle=cs.getPropertyValue('--line');x.lineWidth=2;x.beginPath();x.moveTo(0,H/2);x.lineTo(W,H/2);x.stroke();
+ const line=(p,col,w)=>{if(!p)return;x.strokeStyle=col;x.lineWidth=w;x.lineJoin='round';x.beginPath();let on=false;p.forEach((s,i)=>{if(s===null){on=false;return}const X=i/(p.length-1)*W,Y=H/2-s/9*(H/2-8);on?x.lineTo(X,Y):x.moveTo(X,Y);on=true});x.stroke()};
+ line(model,'#fca311',7);line(mine,cs.getPropertyValue('--ink'),4);
+}
+/* returns an element: button + canvas; getClip() gives your latest clip url */
+function melodyGraph(modelText,getClip){
+ const box=document.createElement('div');box.className='mg';
+ box.innerHTML=`<button class="ghost" style="width:100%">📈 Compare melody graphs</button><div class="mgb" hidden><canvas></canvas><p class="mute small" style="margin:4px 0 0"><span style="color:#fca311">━</span> model &nbsp; <b>━</b> you. Up = higher pitch. Match the shape (where it rises and falls), not the exact height.</p><p class="small mgs" style="margin:4px 0 0"></p></div>`;
+ const [b,bx]=[box.querySelector('button'),box.querySelector('.mgb')];
+ b.onclick=async()=>{const clip=getClip();if(!clip){b.textContent='📈 Record yourself first';return}b.disabled=true;b.textContent='Analysing…';
+  try{await KO_READY;const m=KO[modelText];const url=m?m[koVoices(modelText)[0]]:null;
+   const mine=pitchTrack(await decodeUrl(clip)),model=url?pitchTrack(await decodeUrl(url)):null;
+   bx.hidden=false;drawMelody(bx.querySelector('canvas'),model,mine);
+   const st=bx.querySelector('.mgs');
+   if(!mine){st.textContent='No clear voice found in your recording. Try again a little louder.'}
+   else{const rng=a=>{const v=a.filter(z=>z!==null);return v.length?Math.max(...v)-Math.min(...v):0};const rm=rng(mine),rM=model?rng(model):0;
+    st.textContent=model&&rm<rM*.55?'Your melody is flatter than the model. Let the strong words go higher.':model&&rm>rM*1.8?'Your melody moves more than the model. Relax the small words.':'Your pitch range is close to the model. Now check the shape.'}
+  }catch(e){bx.hidden=false;bx.querySelector('.mgs').textContent='Could not analyse this recording.'}
+  b.disabled=false;b.textContent='📈 Compare again'};
+ return box;
+}
+const yglish=w=>`<a href="https://youglish.com/pronounce/${encodeURIComponent(w.replace(/[.?!]$/,''))}/english/us" target="_blank" rel="noopener">🎬 Hear “${esc(w.replace(/[.?!]$/,''))}” in real videos</a>`;
+
+/* ---------- fluency check: read aloud, get words per minute and pauses ---------- */
+const PASSAGES=[
+ {t:'Morning routine',x:'Every morning, I wake up at six and make a cup of coffee. Then I check my messages, take a quick shower, and drive to work. The traffic is usually light, so I get there before eight.'},
+ {t:'At work',x:'Our team meets every Monday to plan the week. We look at the numbers, talk about problems, and decide who will do what. The meeting is short, but it keeps everyone on the same page.'},
+ {t:'A patient update',x:'The patient is a sixty-two-year-old man with chest pain that started this morning. His blood pressure is stable, and the first EKG looks normal. We are waiting for the second set of labs.'},
+ {t:'The weekend',x:'Last weekend, we drove to the lake with some friends. The weather was perfect, so we went for a long walk and had lunch by the water. On the way home, we stopped for ice cream.'},
+ {t:'The placement paragraph',x:PARAGRAPH}];
+function analyseSpeech(buf){
+ const sr=buf.sampleRate,d=buf.getChannelData(0),hop=Math.round(sr*.02),fr=[];
+ for(let s=0;s+hop<d.length;s+=hop){let e=0;for(let i=s;i<s+hop;i++)e+=d[i]*d[i];fr.push(Math.sqrt(e/hop))}
+ const sorted=fr.slice().sort((a,b)=>a-b),p90=sorted[Math.floor(sorted.length*.9)]||0,floor=sorted[Math.floor(sorted.length*.1)]||0,th=Math.max(floor*2.5,p90*.12,.004);
+ const on=fr.map(e=>e>th);const a=on.indexOf(true),b=on.lastIndexOf(true);if(a<0)return null;
+ let pauses=[],run=0;for(let i=a;i<=b;i++){if(!on[i])run++;else{if(run*.02>=.45)pauses.push(run*.02);run=0}}
+ return {speech:(b-a+1)*.02,pauses};
+}
+function fluencyHome(){
+ const hist=(S.flu||[]).slice(-5).reverse();
+ h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">Fluency check</span></div><h2>Fluency check</h2>
+ <p class="mute">Read a short passage aloud. The app measures your speed and your pauses. Natural reading is about 130–170 words a minute, with short pauses at commas and periods and none in the middle of a phrase.</p><div id="pl"></div>
+ ${hist.length?`<div class="card small"><b>Your last checks</b>${hist.map(f=>`<div class="res"><span>${esc(f.d)} · ${esc(f.t)}</span><b>${f.wpm} wpm · ${f.extra} extra pause${f.extra===1?'':'s'}</b></div>`).join('')}</div>`:''}`);
+ quit();PASSAGES.forEach((p,i)=>{const b=document.createElement('button');b.className='unit';b.style.setProperty('--mc','#0f9488');b.innerHTML=`<span class="ut"><b>${esc(p.t)}</b><span class="mute">${p.x.split(' ').length} words</span></span>`;b.onclick=()=>fluencyRun(i);$('pl').append(b)});
+}
+function fluencyRun(i){
+ const P=PASSAGES[i],nW=P.x.split(/\s+/).length,stops=(P.x.match(/[,.;:!?]/g)||[]).length-1;
+ const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">Fluency check</span></div><h2>${esc(P.t)}</h2>
+ <div class="card"><p style="font-size:19px;line-height:1.6;margin:0">${esc(P.x)}</p>${KO[P.x]?'<button class="ghost" id="md" style="width:100%;margin-top:10px">▶ Hear a model first</button>':''}</div>
+ <div class="card"><p class="small" style="margin:0 0 8px"><b>Read it once at your natural speed.</b> <span class="mute">Tap Stop as soon as you finish.</span></p><div id="mic"></div><div id="res"></div></div>`);
+ $('q').onclick=fluencyHome;if($('md'))$('md').onclick=()=>speak(P.x);
+ let clip=null;
+ $('mic').append(micButton('Start reading',async url=>{if(!live(my))return;clip=url;const r=$('res');r.innerHTML='<p class="mute">Measuring…</p>';
+  try{const a=analyseSpeech(await decodeUrl(url));if(!live(my))return;if(!a||a.speech<3){r.innerHTML='<p class="fb no">That was too short or too quiet to measure. Try again.</p>';return}
+   const wpm=Math.round(nW/(a.speech/60)),extra=Math.max(0,a.pauses.length-stops),long=a.pauses.filter(x=>x>1.2).length;
+   const sp=wpm<110?'A bit slow. Group words into phrases and keep moving between them.':wpm>185?'Very fast. Slow down a little and let the strong words be long.':'A natural speed.';
+   const pz=extra>2?'You paused in the middle of phrases '+extra+' times. Read the next phrase with your eyes before you finish the current one.':a.pauses.length<stops/2?'You hardly paused. Take a short breath at periods so listeners can follow.':long?'Some pauses were long (over 1 second). Keep them short and even.':'Your pauses were in natural places.';
+   r.innerHTML=`<div class="res" style="margin-top:12px"><span>Speed</span><b>${wpm} words/min</b></div><div class="res"><span>Pauses</span><b>${a.pauses.length} (about ${Math.max(0,stops)} expected)</b></div><div class="res"><span>Reading time</span><b>${a.speech.toFixed(1)} s</b></div>
+   <p class="small" style="margin:10px 0 0">${esc(sp)} ${esc(pz)}</p><div class="row" style="margin-top:10px"><button id="mine">▶ Listen to me</button></div><p class="mute small" style="margin:8px 0 0">Measured from loudness, so background noise can add or hide pauses.</p>`;
+   $('mine').onclick=()=>playMine(clip);
+   S.flu=(S.flu||[]).concat({d:new Date().toLocaleDateString(),t:P.t,wpm,extra}).slice(-30);save();logDay('f');
+  }catch(e){r.innerHTML='<p class="fb no">Could not measure this recording.</p>'}},90000));
+}
+
+/* ---------- My words: practise any word or sentence ---------- */
+function myWords(sel){
+ S.my=S.my||[];
+ const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">My words</span></div><h2>My words</h2>
+ <p class="mute">Practise any word or sentence you need: names, work words, a line from a meeting. Saved on this phone.</p>
+ <div class="card"><div class="row"><input id="mw" placeholder="Type a word or sentence" autocomplete="off" style="flex:3 1 0;font:inherit;font-size:18px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:48px"><button class="acc" id="go" style="flex:1 1 0">Go</button></div></div><div id="pr"></div>
+ <div id="lst"></div>`);
+ quit();
+ const list=()=>{const l=$('lst');l.innerHTML=S.my.length?'<p class="small"><b>Saved</b> <span class="mute">(tap to practise)</span></p><div class="chips" id="ch"></div>':'';S.my.slice().reverse().forEach(w=>{const b=document.createElement('button');b.className='ghost';b.textContent=w;b.onclick=()=>open(w);$('ch').append(b)})};
+ const open=async w=>{w=w.trim().replace(/\s+/g,' ');if(!w)return;$('mw').value=w;await KO_READY;if(!live(my))return;
+  const kt=KO[w]?w:KO[w.toLowerCase()]?w.toLowerCase():null,single=!/\s/.test(w);
+  const pr=$('pr');pr.innerHTML=`<div class="card"><div class="big" style="font-size:${w.length>14?24:36}px">${esc(w)}</div>
+  <div class="row"><button class="pri" id="md">▶ Model</button><button id="mine" disabled>▶ Me</button><button id="ab" disabled>▶ Both</button></div><div id="mic" style="margin-top:10px"></div>
+  <p class="mute small" style="margin:8px 0 0">${kt?'Model: the app\'s American voices.':single?'Model: a real US recording if the dictionary has one, otherwise your phone\'s voice.':'Model: your phone\'s voice (not as natural as the app\'s voices).'}</p>
+  <p class="small" style="margin:8px 0 0">${yglish(w)}</p><div class="row" style="margin-top:8px"><button class="ghost" id="sv">${S.my.includes(w)?'✓ Saved · remove':'☆ Save to my words'}</button></div></div>`;
+  let src=null,clip=null;const model=async()=>{if(kt)src=await playWord(kt,src||undefined,{human:false});else if(single)src=await playWord(w,src||undefined);else await say(w,{rate:.95})};
+  $('md').onclick=model;model();
+  $('mic').append(micButton('Record',url=>{if(!live(my))return;clip=url;['mine','ab'].forEach(id=>$(id).disabled=false);playMine(url)},12000));
+  $('mine').onclick=()=>playMine(clip);$('ab').onclick=async()=>{await model();if(live(my)&&clip){await wait(250);await playMine(clip)}};
+  if(kt)$('mic').after(melodyGraph(kt,()=>clip));
+  $('sv').onclick=()=>{if(S.my.includes(w))S.my=S.my.filter(x=>x!==w);else S.my=S.my.concat(w).slice(-100);save();list();$('sv').textContent=S.my.includes(w)?'✓ Saved · remove':'☆ Save to my words'}};
+ $('go').onclick=()=>open($('mw').value);$('mw').onkeydown=e=>{if(e.key==='Enter')open($('mw').value)};
+ list();if(sel)open(sel);
+}
+
 /* ---------- home: four tabs ---------- */
 let TAB=S.tab||'today';
 const ICON={today:'<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9z" fill="currentColor" fill-rule="evenodd"/>',course:'<path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v15H5.5A1.5 1.5 0 0 1 4 17.5zM13 4h5.5c.8 0 1.5.7 1.5 1.5v12c0 .8-.7 1.5-1.5 1.5H13z" fill="currentColor"/>',sounds:'<path d="M3 12h2M7 8v8M11 4v16M15 7v10M19 10v4M21 12h0" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>',settings:'<path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM10.6 2h2.8l.5 2.6 1.9.8 2.2-1.5 2 2-1.5 2.2.8 1.9 2.6.5v2.8l-2.6.5-.8 1.9 1.5 2.2-2 2-2.2-1.5-1.9.8-.5 2.6h-2.8l-.5-2.6-1.9-.8-2.2 1.5-2-2 1.5-2.2-.8-1.9L2 13.4v-2.8l2.6-.5.8-1.9-1.5-2.2 2-2 2.2 1.5 1.9-.8z" fill="currentColor" fill-rule="evenodd"/>'};
@@ -964,7 +1078,8 @@ function tabToday(T){
  const ex=$('extra'),due=revDue().length;
  const rb=document.createElement('button');rb.className=due?'acc':'ghost';rb.style.whiteSpace='normal';rb.innerHTML=due?`↻ Review · ${due} due`:'↻ Review';rb.disabled=!due;rb.onclick=reviewStart;
  const lb=document.createElement('button');lb.className='ghost';lb.style.whiteSpace='normal';lb.textContent='✎ Listen & write';lb.onclick=()=>lwStart();
- const fb=document.createElement('button');fb.className='ghost';fb.style.whiteSpace='normal';fb.textContent='😄 Fun corner';fb.onclick=funHome;ex.append(lb,fb);
+ const fb=document.createElement('button');fb.className='ghost';fb.style.whiteSpace='normal';fb.textContent='😄 Fun corner';fb.onclick=funHome;const mw=document.createElement('button');mw.className='ghost';mw.style.whiteSpace='normal';mw.textContent='☆ My words';mw.onclick=()=>myWords();
+ const fl=document.createElement('button');fl.className='ghost';fl.style.whiteSpace='normal';fl.textContent='⏱ Fluency check';fl.onclick=fluencyHome;ex.append(lb,fl,mw,fb);
 }
 function tabCourse(T){
  const nu=nextUp().u;
@@ -989,7 +1104,7 @@ function soundCard(i){
  <div class="card"><p style="margin:0 0 8px"><b>How to make it</b></p><p style="margin:0">${esc(s.how)}</p>${s.ar?`<div class="ar" style="margin-top:10px">${s.ar}</div>`:''}</div>
  <div class="card"><p style="margin:0 0 8px"><b>Examples</b> <span class="mute small">(tap to hear)</span></p><div class="row" id="ex"></div></div>
  ${u?'<button class="pri" id="pu" style="width:100%"></button>':''}
- <p class="small" style="text-align:center"><a href="https://www.youtube.com/@rachelsenglish/search?query=${encodeURIComponent(u&&RQ[u.id]?RQ[u.id]:s.k+' sound')}" target="_blank" rel="noopener">Rachel's English: videos on this sound</a></p>
+ <p class="small" style="text-align:center">${yglish(s.ex[0])}</p><p class="small" style="text-align:center"><a href="https://www.youtube.com/@rachelsenglish/search?query=${encodeURIComponent(u&&RQ[u.id]?RQ[u.id]:s.k+' sound')}" target="_blank" rel="noopener">Rachel's English: videos on this sound</a></p>
  <div class="row"><button class="ghost" id="pv" ${i?'':'disabled'}>‹ Previous</button><button class="ghost" id="nx" ${i<SOUNDS.length-1?'':'disabled'}>Next ›</button></div>`);
  $('q').onclick=()=>home('sounds');
  s.ex.forEach(w=>{const b=document.createElement('button');b.textContent='▶ '+w;b.onclick=()=>playWord(w,null,{human:false});$('ex').append(b)});
@@ -1110,6 +1225,8 @@ function sayRound(u,res){
   $('mic').append(micButton('Record',url=>{if(!live(my))return;clip=url;['mine','ab'].forEach(id=>$(id).disabled=false);playMine(url);showRate()},4000));
   $('mine').onclick=()=>playMine(clip);
   $('ab').onclick=async()=>{await model();if(live(my)&&clip){await wait(250);await playMine(clip)}};
+  if(KO[w]&&/\s/.test(w))$('mic').after(melodyGraph(w,()=>clip));
+  {const yg=document.createElement('p');yg.className='small';yg.style.cssText='text-align:center;margin:10px 0 0';yg.innerHTML=yglish(w);$('fb').after(yg)}
   if(S.sr&&SR){const c=document.createElement('button');c.className='ghost';c.style.width='100%';c.textContent='Rough check: what did Chrome hear?';c.onclick=async()=>{cancelRec();stopAudio();const fb=$('fb');fb.className='fb';fb.textContent='Listening… say “'+w+'”';const alts=await listen();if(!live(my))return;if(alts===null){fb.className='fb no';fb.textContent='Speech check unavailable right now.';return}
    const target=words(w),first=words(alts[0]||''),any=alts.flatMap(words);
    const hit=target.every(x=>first.includes(x)),heardP=partner.find(p=>first.includes(p));
@@ -1144,6 +1261,7 @@ function useRound(u,res){
   $('echo').onclick=async()=>{const id=++run,ef=$('ef');for(let k=0;k<3;k++){if(id!==run||!live(my))return;ef.className='fb';ef.textContent='Listen…';const t0=Date.now();await speak(s,{kv,voice:v});if(id!==run||!live(my))return;ef.className='fb ok';ef.textContent='Your turn: say it';await wait(Math.max(1500,(Date.now()-t0)*1.3+500));}if(id===run&&live(my)){ef.className='fb';ef.textContent='Compare:';await speak(s,{kv,voice:v});if(id===run&&live(my))ef.textContent=''}};
   $('mic').append(micButton('Record one take',url=>{if(!live(my))return;run++;clip=url;['mine','ab'].forEach(id=>$(id).disabled=false);playMine(url)},9000));
   $('mine').onclick=()=>{run++;playMine(clip)};
+  $('ab').parentNode.after(melodyGraph(s,()=>clip));
   $('ab').onclick=async()=>{const id=++run;await speak(s,{kv,voice:v});if(id===run&&live(my)&&clip){await wait(300);await playMine(clip)}};
   $('nx').onclick=()=>{i++;next()};
  };
