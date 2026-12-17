@@ -117,6 +117,7 @@ details.tips{margin-top:12px;border-top:1px dashed var(--line);padding-top:8px}d
 .mg{margin-top:10px}.mgb{margin-top:8px}.mgb canvas{width:100%;height:120px;background:var(--bg);border-radius:12px;border:1px solid var(--line);display:block}
 #extra>button{flex:1 1 40%}
 .chips button{min-height:40px;padding:6px 12px;font-size:15px;white-space:normal;text-align:left}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 6px}.tool{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;white-space:normal;min-height:96px;padding:12px 14px;margin:0}.tool .ti{font-size:20px;line-height:1.2}.tool b{font-size:16px}.tool .small{font-weight:400;line-height:1.3}h2.sec{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:20px 2px 8px;font-weight:800}
 </style>
 </head>
 <body>
@@ -1070,16 +1071,19 @@ function home(tab){
 function tabToday(T){
  const t=S.test;
  let tgt='';
- if(t){const weak=Object.entries(t.byUnit).filter(([u,v])=>v.ok<v.n).map(([u])=>(UBY[u]||{}).title||u);tgt=`<div class="card small"><b>Your targets from the test:</b> ${weak.length?esc(weak.join(' · ')):'none missed in listening. Work through the course in order, and listen closely to your own recordings.'}</div>`}
+ if(t){const weak=Object.entries(t.byUnit).filter(([u,v])=>v.ok<v.n).map(([u])=>(UBY[u]||{}).title||u);tgt=`<details class="card small"><summary>Your targets from the test${weak.length?' · '+weak.length:''}</summary><p style="margin:8px 0 0">${weak.length?esc(weak.join(' · ')):'None missed in listening. Work through the course in order, and listen closely to your own recordings.'}</p></details>`}
  const started=COURSE.filter(u=>(S.units[u.id]||{}).sessions).length,total=COURSE.reduce((a,u)=>a+((S.units[u.id]||{}).sessions||0),0);
  const days=S.days||[],wk=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return dayStr(d)});
  T.innerHTML=`<div class="appbar"><span class="logo">ə</span><span><b>Pronounce</b><span class="mute small" style="display:block">American accent, daily</span></span><span class="chip">${streak()?'🔥 '+streak()+(streak()>1?' days':' day'):'Start today'}</span></div>
- ${tgt}<div id="nextup"></div>
- <div class="card small" id="plan"><div class="top"><b>Today</b><span class="mute">${streak()?'Streak: '+streak()+' day'+(streak()>1?'s':''):'Start a streak today'}</span></div><div id="pl"></div>
+ <div id="nextup"></div>
+ <div class="card small" id="plan"><div class="top"><b>Today's plan</b><span class="mute">about 15 min</span></div><div id="pl"></div>
  <div class="top" style="margin-top:10px"><span class="mute">This week</span><span class="wk">${wk.map(d=>`<i class="${days.includes(d)?'on':''}" title="${d}"></i>`).join('')}</span></div>
  <p class="mute" style="margin:6px 0 0">Up to 2 rest days a week keep your streak. ${started} of ${COURSE.length} units started · ${COURSE.filter(u=>mastery(u.id)==='mastered').length} mastered · ${total} session${total===1?'':'s'} in all.</p></div>
- <div class="row" id="extra"></div>
- <details class="card small"><summary>Milestones · ${milestones().length}/${MILESTONES.length}</summary><div id="ms" style="margin-top:8px"></div></details>
+ <h2 class="sec">Practice tools</h2><div class="tools" id="tools"></div>
+ <h2 class="sec">For fun</h2><div class="tools" id="fun"></div>
+ <div class="artip" id="tip"></div>
+ <h2 class="sec">Your progress and guide</h2>
+ ${tgt}<details class="card small"><summary>Milestones · ${milestones().length}/${MILESTONES.length}</summary><div id="ms" style="margin-top:8px"></div></details>
  <details class="card small"><summary>How to practise</summary><ol style="padding-left:20px;margin:10px 0 0">
  <li><b>Every day:</b> do the <b>Next up</b> session (about 10 minutes). It moves through the course in order and brings back your weak units.</li>
  <li><b>When Review shows items due</b>, do it first: it's 2 minutes and makes the sounds you missed stick.</li>
@@ -1095,12 +1099,15 @@ function tabToday(T){
  const plan=[[due0?'Review · '+due0+' due':(L.r?'Review':'Review · nothing due'),!!L.r||!due0,()=>reviewStart(),!due0],['Session: '+nu.u.title,!!L.s,()=>nu.u.kind==='test'?testStart():ruleCard(nu.u)],['Ear challenge · 20 sounds'+(S.best?' · best '+S.best:''),L.c!==undefined,challengeStart]];
  plan.forEach(([t,ok,f,off])=>{const b=document.createElement('button');b.className='planrow'+(ok?' ok':'');b.innerHTML=`<span class="ck">${ok?'✓':'○'}</span><span>${esc(t)}</span>`;if(off)b.disabled=true;else b.onclick=f;$('pl').append(b)});
  const mz=$('ms'),have=S.ms||[];MILESTONES.forEach(([n])=>{const r=document.createElement('div');r.className='small';r.style.margin='4px 0';r.innerHTML=(have.includes(n)?'<b style="color:var(--ok)">✓</b> ':'<span class="mute">○</span> ')+'<span class="'+(have.includes(n)?'':'mute')+'">'+esc(n)+'</span>';mz.append(r)});
- {const tp=document.createElement('div');tp.className='artip';tp.innerHTML=`<p class="small" style="margin:0"><b>💡 Tip of the day</b><br>${esc(tipToday())}</p>`;$('extra').before(tp)}
- const ex=$('extra'),due=revDue().length;
- const rb=document.createElement('button');rb.className=due?'acc':'ghost';rb.style.whiteSpace='normal';rb.innerHTML=due?`↻ Review · ${due} due`:'↻ Review';rb.disabled=!due;rb.onclick=reviewStart;
- const lb=document.createElement('button');lb.className='ghost';lb.style.whiteSpace='normal';lb.textContent='✎ Listen & write';lb.onclick=()=>lwStart();
- const fb=document.createElement('button');fb.className='ghost';fb.style.whiteSpace='normal';fb.textContent='😄 Fun corner';fb.onclick=funHome;const mw=document.createElement('button');mw.className='ghost';mw.style.whiteSpace='normal';mw.textContent='☆ My words';mw.onclick=()=>myWords();
- const fl=document.createElement('button');fl.className='ghost';fl.style.whiteSpace='normal';fl.textContent='⏱ Fluency check';fl.onclick=fluencyHome;ex.append(lb,fl,mw,fb);
+ $('tip').innerHTML=`<p class="small" style="margin:0"><b>💡 Tip of the day</b><br>${esc(tipToday())}</p>`;
+ const tile=(box,ic,name,sub,f,cls)=>{const b=document.createElement('button');b.className='tool '+(cls||'ghost');b.innerHTML=`<span class="ti">${ic}</span><b>${esc(name)}</b><span class="mute small">${esc(sub)}</span>`;b.onclick=f;$(box).append(b);return b};
+ const due=revDue().length;
+ tile('tools','↻','Review',due?due+' due now':'Sounds you missed come back here',reviewStart,due?'acc':'ghost').disabled=!due;
+ tile('tools','✎','Listen & write','Train your ear for fast speech',()=>lwStart());
+ tile('tools','⏱','Fluency check','Read a passage: speed and pauses',fluencyHome);
+ tile('tools','☆','My words','Practise any word you choose',()=>myWords());
+ tile('fun','😄','Fun corner','Tongue twisters and sound jokes',funHome);
+ tile('fun','👂','Ear challenge',S.best?'Your best: '+S.best+' of 20':'20 quick sounds, beat your best',challengeStart);
 }
 function tabCourse(T){
  const nu=nextUp().u;
