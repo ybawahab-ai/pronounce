@@ -108,7 +108,7 @@ details.mod{border-top:4px solid var(--mc)}details.mod>summary{align-items:cente
 .mprog{display:block;width:100%;max-width:160px;height:5px;margin-top:6px;border-radius:6px;background:var(--line);overflow:hidden}details.mod .unit .uic{display:none}.mprog i{display:block;height:100%;background:var(--mc)}
 details.mod .unit{border-left-width:4px}
 .appbar{display:flex;align-items:center;gap:12px;margin:6px 0 10px}.appbar>span:nth-child(2){flex:1}.appbar b{font-size:24px;font-weight:800}
-.logo{width:46px;height:46px;border-radius:14px;background:var(--ink);color:var(--acc);display:grid;place-items:center;font-size:30px;font-weight:800;font-family:Figtree,serif}
+.logo{width:46px;height:46px;border-radius:14px;background:#14213d;color:#fca311;display:grid;place-items:center;font-size:30px;font-weight:800;font-family:Figtree,serif}
 .chip{font-size:14px;font-weight:700;padding:6px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
 .next{box-shadow:0 8px 22px rgb(252 163 17/.3)}
 .nav .ni{margin-bottom:1px}
@@ -143,7 +143,7 @@ const AT=(t,k)=>({play:t,opts:['weak -ət (adjective/noun)','full -ate (verb)'],
 const UK=(w,k)=>({play:k?'uk:'+w:w,opts:['American','British'],ai:k,hint:w,show:w+' → '+(k?'British':'American'),q:'American or British accent?'});
 const MI=(ctx,opts,a,why)=>({noaudio:true,ctx,lab:'',opts,ai:a,hint:'',show:why,q:'Which melody or sound fits?'});
 const UNITS=[
- {id:'test',title:'Placement test',sub:'4 minutes · find your targets',kind:'test'},
+ {id:'test',title:'Placement test',sub:'3 minutes · find your targets',kind:'test'},
  {id:'u1',title:'P vs B',sub:'Puff of air or a buzz',
   rule:['<b>P</b> = a puff of air, no voice. <b>B</b> = voice (your throat buzzes), no puff.','At the start of a stressed word, P has a strong puff: <i>pay, park, pen</i>.','After S there is no puff: <i>spin, spot</i>.','At the end of a word, listen to the vowel: it is longer before B (<i>cab</i>) than before P (<i>cap</i>).'],
   ar:'جرّب ورقة صغيرة أمام شفتيك: تتحرك مع <bdi>P</bdi> ولا تتحرك مع <bdi>B</bdi>. ضع إصبعين على حلقك: <bdi>B</bdi> فيها اهتزاز. وقل "كتابي" بباء فيها نفخة هواء: تبدو غريبة بالعربي، وهكذا يسمع الأمريكي <bdi>B</bdi> و<bdi>P</bdi> عندما تقلبهما: <bdi dir="ltr">bee / pee</bdi>.',
@@ -281,8 +281,8 @@ const UNITS=[
   use:['She likes cats, dogs, and horses.','He asks a lot of questions.','The tests cost a lot.','Bob\'s kids play with their friends.'],
   videos:[],src:'Based on the -s ending rules taught in Clear Speech and Iowa State\'s Teaching Pronunciation guide.'},
  {id:'u18',title:'Numbers and abbreviations',sub:'thirTEEN vs THIRty · M-R-I',
-  rule:['<b>-teen</b> numbers stress the end and keep a clear T: thir<b>TEEN</b>, fif<b>TEEN</b>.','<b>-ty</b> numbers stress the start, and the T becomes a soft D: <b>THIR</b>ty ("thirdy"), <b>FIF</b>ty.','In a count (<i>thirteen, fourteen, fifteen</i>) or before a noun (<i>THIRteen PEOple</i>) the stress can shift; say it clearly when it matters, like doses and ages.','Abbreviations stress the <b>last letter</b>: M-R-<b>I</b>, I-C-<b>U</b>, E-K-<b>G</b>, U-S-<b>A</b>. In <i>CT scan</i> the stress is on T.'],
-  ar:'الفرق بين <bdi dir="ltr">thirteen</bdi> و<bdi dir="ltr">thirty</bdi> مهم جداً في الجرعات والأعمار. شدّد نهاية <bdi dir="ltr">-teen</bdi> بتاء واضحة، وبداية <bdi dir="ltr">-ty</bdi> بدال خفيفة.',
+  rule:['<b>-teen</b> numbers stress the end and keep a clear T: thir<b>TEEN</b>, fif<b>TEEN</b>.','<b>-ty</b> numbers stress the start: <b>THIR</b>ty, <b>FIF</b>ty. In <i>thirty, forty, eighty</i> the T becomes a soft D ("thirdy"); in <i>fifty</i> and <i>sixty</i> it stays a T.','In a count (<i>thirteen, fourteen, fifteen</i>) or before a noun (<i>THIRteen PEOple</i>) the stress can shift; say it clearly when it matters, like doses and ages.','Abbreviations stress the <b>last letter</b>: M-R-<b>I</b>, I-C-<b>U</b>, E-K-<b>G</b>, U-S-<b>A</b>. In <i>CT scan</i> the stress is on T.'],
+  ar:'الفرق بين <bdi dir="ltr">thirteen</bdi> و<bdi dir="ltr">thirty</bdi> مهم جداً في الجرعات والأعمار. شدّد نهاية <bdi dir="ltr">-teen</bdi> بتاء واضحة، وبداية <bdi dir="ltr">-ty</bdi>، بدال خفيفة في <bdi dir="ltr">thirty, forty, eighty</bdi>.',
   check:'Stress on -TEEN vs the first syllable? Last letter strong in abbreviations?',
   hear:[['thirteen','thirty'],['fourteen','forty'],['fifteen','fifty'],['sixteen','sixty'],['seventeen','seventy'],['eighteen','eighty'],['nineteen','ninety'],ST('MRI',['M','R','I'],2),ST('ICU',['I','C','U'],2),ST('EKG',['E','K','G'],2),ST('USA',['U','S','A'],2),ST('CT scan',['C','T','scan'],1)],
   say:[{t:'thirteen',show:'thir·TEEN'},{t:'thirty',show:'THIR·ty ("thirdy")'},{t:'fifteen',show:'fif·TEEN'},{t:'fifty',show:'FIF·ty'},{t:'MRI',show:'M-R-I (stress I)'},{t:'ICU',show:'I-C-U (stress U)'},{t:'EKG',show:'E-K-G (stress G)'},{t:'fifteen milligrams',show:'fif·TEEN MIL·li·grams'}],
@@ -305,11 +305,11 @@ const UNITS=[
   use:['I\'m gonna grab a coffee. Do you wanna come?','I gotta go, lemme know later.','It\'s kinda late, I hafta leave.','Gimme a minute.'],
   videos:[['A16 · linking','sxffT-tYxsA'],['A20 · Tim And Danny Saw a Zombie','7QEhbnc2lPs']]},
  {id:'u21',title:'Medical words',sub:'for clinical work: stress, silent letters, endings',mode:'stress',
-  rule:['Suffixes set the stress: <b>-ology / -ologist</b> (cardi<b>OL</b>ogy), <b>-osis</b> (diag<b>NO</b>sis), <b>-itis</b> (arthr<b>I</b>tis), <b>-emia</b> (a<b>NE</b>mia), <b>-ectomy</b>, <b>-oscopy</b> (colon<b>OS</b>copy).','Silent first letters: <b>p</b>neumonia, <b>p</b>soriasis, <b>p</b>sychiatry.','Keep endings short: <i>insulin, aspirin</i> end in a short "in", not "een"; <i>-algia</i> is "-AL-jə" (myalgia).','The letter y/i is often a short "ih", not "eye": <i>cervical</i> = SER-vi-kəl, <i>analysis</i> = ə-NAL-ə-sis. <i>febrile</i> = FEB-rəl.'],
+  rule:['Suffixes set the stress: <b>-ology / -ologist</b> (cardi<b>OL</b>ogy), <b>-osis</b> (diag<b>NO</b>sis), <b>-itis</b> (arthr<b>I</b>tis), <b>-emia</b> (a<b>NE</b>mia), <b>-ectomy</b>, <b>-oscopy</b> (colon<b>OS</b>copy).','Silent first letters: <b>p</b>neumonia, <b>p</b>soriasis, <b>p</b>sychiatry.','Keep endings short: <i>insulin, aspirin</i> end in a short "in", not "een"; <i>-algia</i> is "-AL-jə" (myalgia).','The letter y/i is often a short "ih", not "eye": <i>cervical</i> = SER-vi-kəl, <i>analysis</i> = ə-NAL-ə-sis. <i>febrile</i> has several accepted forms: FEB-rəl, FEB-rile, FEE-brile.'],
   ar:'دراسة على مهنيين صحيين عرب (الجارف، 2025) وجدت أخطاء متكررة: إطالة <bdi dir="ltr">insulin</bdi> إلى "إنسولين"، ونطق <bdi dir="ltr">cervical</bdi> بـ "آي"، و<bdi dir="ltr">-algia</bdi> كـ "-ألجيا". قلها كما يقولها الأمريكي، لا كما نُطقت في الجامعة.',
   check:'Stress on the right syllable? Short endings? Silent P silent?',
   hear:[ST('pneumonia',['pneu','mo','nia'],1),ST('diagnosis',['di','ag','no','sis'],2),ST('prognosis',['prog','no','sis'],1),ST('hypertension',['hy','per','ten','sion'],2),ST('tachycardia',['tach','y','car','di','a'],2),ST('anemia',['a','ne','mi','a'],1),ST('colonoscopy',['co','lon','os','co','py'],2),ST('analysis',['a','nal','y','sis'],1),ST('cardiologist',['car','di','ol','o','gist'],2),ST('catheter',['cath','e','ter'],0),ST('procedure',['pro','ce','dure'],1),ST('insulin',['in','su','lin'],0),ST('arthritis',['ar','thri','tis'],1),ST('chronic',['chron','ic'],0)],
-  say:[{t:'insulin',show:'IN-sə-lin (short "in")'},{t:'aspirin',show:'AS-prin'},{t:'analysis',show:'ə-NAL-ə-sis'},{t:'cervical',show:'SER-vi-kəl'},{t:'febrile',show:'FEB-rəl'},{t:'myalgia',show:'my-AL-jə'},{t:'diet',show:'DY-ət (2 syllables)'},{t:'serum',show:'SEER-əm'},{t:'pneumonia',show:'noo-MOH-nyə'},{t:'psoriasis',show:'sə-RY-ə-sis'},{t:'colleague',show:'KOL-eeg'},{t:'diagnosis',show:'dy-əg-NOH-sis'}],
+  say:[{t:'insulin',show:'IN-sə-lin (short "in")'},{t:'aspirin',show:'AS-prin'},{t:'analysis',show:'ə-NAL-ə-sis'},{t:'cervical',show:'SER-vi-kəl'},{t:'febrile',show:'FEB-rəl (or FEB-rile)'},{t:'myalgia',show:'my-AL-jə'},{t:'diet',show:'DY-ət (2 syllables)'},{t:'serum',show:'SEER-əm'},{t:'pneumonia',show:'noo-MOH-nyə'},{t:'psoriasis',show:'sə-RY-ə-sis'},{t:'colleague',show:'KOL-eeg'},{t:'diagnosis',show:'dy-əg-NOH-sis'}],
   use:['The patient has pneumonia and a fever.','Start insulin and check the serum potassium.','Order a colonoscopy and an EKG.','The cardiologist reviewed the analysis.'],
   videos:[],src:'Based on Al-Jarf (2025), "Vowel Pronunciation Errors in English Biomedical Terminology by Arab Healthcare Professionals", Journal of Medical and Health Studies 6(2).'},
  {id:'u22',title:'W vs V',sub:'wine · vine · west · vest',
@@ -337,7 +337,7 @@ const UNITS=[
   use:['I like my bike.','How about now?','The boy enjoyed the noise.','Find a quiet house downtown.'],
   videos:[['A5 · 11 key vowels','zk1XuJHS5LY']]},
  {id:'u25',title:'R-colored vowels',sub:'car · four · here · care',
-  rule:['After a vowel, American English always says the R. The vowel slides straight into it.','<b>/ɑr/</b> car, heart, start: open “ah”, then R.','<b>/ɔr/</b> four, door, short: rounded “oh/aw”, then R.','<b>/ɪr/</b> here, near, beard: short “ih”, then R. <b>/ɛr/</b> air, care, there: “eh”, then R.','<b>/ɝ/</b> bird, word, heart vs hurt: one R-colored vowel, no separate vowel before it.'],
+  rule:['After a vowel, American English always says the R. The vowel slides straight into it.','<b>/ɑr/</b> car, heart, start: open “ah”, then R.','<b>/ɔr/</b> four, door, short: rounded “oh/aw”, then R.','<b>/ɪr/</b> here, near, beard: short “ih”, then R. <b>/ɛr/</b> air, care, there: “eh”, then R.','<b>/ɝ/</b> bird, word, hurt: one R-colored vowel, no separate vowel before it. Compare <i>heart</i> /ɑr/ and <i>hurt</i> /ɝ/.'],
   ar:'الحركة ثم الراء الأمريكية مباشرة، بلا ترديد ولا ضربة: <bdi dir="ltr">car</bdi> = "كا" + R، و<bdi dir="ltr">four</bdi> = "فو" + R. ميّز بين <bdi dir="ltr">here</bdi> (هِر) و<bdi dir="ltr">hair</bdi> (هَر).',
   check:'Right vowel before the R? No tap or trill?',
   pairs:[['car','core'],['far','four'],['star','store'],['farm','form'],['heart','hurt'],['here','hair'],['ear','air'],['beer','bear'],['fear','fair'],['cheer','chair'],['word','ward'],['shirt','short']],
@@ -565,6 +565,8 @@ const KEY='pronounce-v1';
 let S={units:{},test:null,sr:false,rate:1,off:['af_nicole','am_puck']};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)S=Object.assign(S,s)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+/* the app open twice: take over what the other copy saved, so neither overwrites the other */
+addEventListener('storage',e=>{if(e.key===KEY&&e.newValue)try{S=Object.assign(S,JSON.parse(e.newValue))}catch(_){}});
 const app=document.getElementById('app');
 const $=id=>document.getElementById(id);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -626,9 +628,14 @@ let recState=null;
 function cancelRec(){const r=recState;if(!r)return;r.cancelled=true;try{r.rec.state!=='inactive'?r.rec.stop():r.stream.getTracks().forEach(t=>t.stop())}catch(e){}}
 addEventListener('pagehide',()=>{cancelRec();typeof stopListen==='function'&&stopListen();stopAudio();dropClips()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelRec();typeof stopListen==='function'&&stopListen();stopAudio()}});
+let ASKING=false;
 async function startRec(onDone,maxMs=12000,onCancel){
+ if(ASKING)return false;ASKING=true;const scr=SCREEN;
  stopAudio();
- let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:S.nf?{echoCancellation:true,noiseSuppression:true,autoGainControl:true}:{echoCancellation:false,noiseSuppression:false,autoGainControl:true,channelCount:1}})}catch(e){alert0('Microphone blocked. Allow it in Chrome (lock icon › Permissions) and try again.');return false}
+ let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:S.nf?{echoCancellation:true,noiseSuppression:true,autoGainControl:true}:{echoCancellation:false,noiseSuppression:false,autoGainControl:true,channelCount:1}})}catch(e){ASKING=false;if(live(scr))alert0(e&&e.name==='NotFoundError'?'No microphone found.':'Microphone blocked. Allow it in Chrome (lock icon › Permissions) and try again.');return false}
+ ASKING=false;
+ /* you left the screen while the permission question was open: don't leave the microphone on */
+ if(!live(scr)||document.hidden){stream.getTracks().forEach(t=>t.stop());return false}
  const mt=['audio/webm;codecs=opus','audio/mp4','audio/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));
  let rec;try{rec=new MediaRecorder(stream,mt?{mimeType:mt,audioBitsPerSecond:128000}:{})}catch(e){rec=new MediaRecorder(stream)}const parts=[];const st={rec,stream,cancelled:false,onCancel};
  rec.ondataavailable=e=>e.data.size&&parts.push(e.data);
@@ -664,7 +671,15 @@ const words=s=>s.toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(Bool
 
 /* ---------- UI helpers ---------- */
 function alert0(msg){const d=document.createElement('div');d.className='banner';d.textContent=msg;app.prepend(d);setTimeout(()=>d.remove(),6000)}
-function h(html){cancelRec();stopListen();stopAudio();SCREEN++;app.innerHTML=html;scrollTo(0,0);return SCREEN}
+/* the phone's Back button: one history entry is kept while you are away from the Today tab, so Back returns to the app's home instead of closing it */
+let GUARD=!!(history.state&&history.state.g),SKIP=false,ATTOP=false,INTAB=false;
+function h(html,{top=false,tab=false}={}){cancelRec();stopListen();stopAudio();SCREEN++;app.innerHTML=html;scrollTo(0,0);
+ ATTOP=top;INTAB=tab;
+ if(top){if(GUARD){GUARD=false;SKIP=true;history.back()}}else if(!GUARD&&!SKIP){GUARD=true;history.pushState({g:1},'')}
+ return SCREEN}
+addEventListener('popstate',()=>{
+ if(SKIP){SKIP=false;if(!ATTOP){GUARD=true;history.pushState({g:1},'')}return}
+ GUARD=false;if(ATTOP)return;INTAB?home('today'):home()});
 function steps(n){return '<div class="steps">'+['Learn','Hear','Say','Use'].map((l,i)=>`<i class="${i<n?'on':i===n?'on cur':''}"><span>${l}</span></i>`).join('')+'</div>'}
 function speedCtl(){const w=document.createElement('div');w.className='speed';[[.75,'Slow'],[1,'Normal']].forEach(([r,l])=>{const b=document.createElement('button');b.textContent=l;if((S.rate||1)===r)b.className='on';b.onclick=()=>{S.rate=r;save();w.querySelectorAll('button').forEach(x=>x.className='');b.className='on'};w.append(b)});return w}
 const vlink=([t,id])=>`<a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener">${esc(t)}</a>`;
@@ -759,6 +774,13 @@ function lwPool(){
  const set=new Set();UNITS.forEach(u=>{(u.use||[]).forEach(x=>set.add(x));(u.say||[]).forEach(x=>{const t=typeof x==='string'?x:x.t;if(/\s/.test(t)&&/[.?!]$/.test(t))set.add(t)})});
  return [...set].filter(t=>KO[t]&&t.split(' ').length>=3);
 }
+/* "15" typed for "fifteen", or "4:40" for "four forty", is a right answer */
+const ONES='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '),TENS='twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+const numWord=n=>n<20?ONES[n]:TENS[(n/10|0)-2]+(n%10?'-'+ONES[n%10]:'');
+const typed=t=>t.trim().split(/\s+/).filter(Boolean).flatMap(w=>{const c=w.replace(/[.,?!]+$/,'');let m;
+ if(m=c.match(/^(\d{1,2}):(\d\d)$/))return [numWord(+m[1]),...(+m[2]?[numWord(+m[2])]:[])];
+ if(/^\d{1,2}$/.test(c))return [numWord(+c)];
+ if(/^ok$/i.test(c))return ['okay'];if(/^mg$/i.test(c))return ['milligrams'];return [w]});
 /* word-level match (longest common subsequence) so one missed word doesn't mark the rest wrong */
 function lcsMark(key,got){
  const a=key.map(norm),b=got.map(norm),n=a.length,m=b.length,L=Array.from({length:n+1},()=>new Array(m+1).fill(0));
@@ -780,7 +802,7 @@ async function lwStart(round={n:0,ok:0,tot:0}){
  $('sp').append(speedCtl());quit();
  const play=()=>speak(s,{kv});$('pl').onclick=play;play();
  $('ck').onclick=()=>{
-  const got=$('tx').value.trim().split(/\s+/).filter(Boolean);if(!got.length){$('tx').focus();return}
+  const got=typed($('tx').value);if(!got.length){$('tx').focus();return}
   const ok=lcsMark(keyW,got),nOk=ok.filter(Boolean).length;
   round.tot+=keyW.length;round.ok+=nOk;
   $('ck').disabled=true;$('tx').readOnly=true;
@@ -805,7 +827,7 @@ async function lwStart(round={n:0,ok:0,tot:0}){
   let clip=null;
   $('mic').append(micButton('Record',url=>{if(!live(my))return;clip=url;['mine','ab'].forEach(id=>$(id).disabled=false);playMine(url)},9000));
   $('mine').onclick=()=>playMine(clip);
-  $('ab').parentNode.after(melodyGraph(s,()=>clip));
+  $('ab').parentNode.after(melodyGraph(s,()=>clip,()=>kv));
   $('ab').onclick=async()=>{await speak(s,{kv});if(live(my)&&clip){await wait(300);await playMine(clip)}};
   const finish=()=>{round.n++;S.lw=S.lw||{n:0,ok:0,tot:0};S.lw.n++;S.lw.ok+=nOk;S.lw.tot+=keyW.length;save();logDay('w')};
   $('nx').onclick=()=>{finish();lwStart(round)};
@@ -841,7 +863,7 @@ function nextUp(){
  if(!S.test)return {u:UNITS[0],why:'Start here: 3 minutes to find your targets'};
  const units=COURSE,n=u=>(S.units[u.id]||{}).sessions||0;
  const weak=Object.entries(S.test.byUnit||{}).filter(([,v])=>v.ok<v.n).map(([id])=>id);
- const flagged=units.find(u=>weak.includes(u.id)&&n(u)<3);
+ const flagged=units.find(u=>weak.includes(u.id)&&n(u)<3&&!(n(u)&&lastPct(u.id)>=90));
  if(flagged)return {u:flagged,why:'Your placement test flagged this one'};
  const fresh=units.find(u=>n(u)===0);
  if(fresh)return {u:fresh,why:'Next new unit'};
@@ -851,7 +873,7 @@ function nextUp(){
  return {u:least,why:'Practised least so far'};
 }
 /* ---------- hints: one listening hint per unit, shown on request in Hear and after a miss ---------- */
-const LH={u1:'Listen for the puff of air after P. B has no puff and sounds softer.',u2:'sheep is longer and tighter; ship is short and relaxed. For bad, listen for the wide, open “a”.',u3:'ay and oh slide at the end (late ends in a tiny y, coat in a tiny w). A flat, short vowel means the other word.',u4:'The strong syllable is longer and higher. Weak syllables sound like a quick “uh”.',u5:'V and Z buzz; F and S hiss. The vowel before V or Z is also longer.',u6:'After a voiceless sound, -ed is a quick T. Only after T or D do you hear an extra syllable.',u7:'R colors the whole vowel. Without R the vowel sounds short and clean.',u8:'cup is short and central; cop has a wide-open jaw. full is short and loose; fool is long and rounded.',u9:'Content words (nouns, verbs) are long and clear; the small words go by fast.',u10:'can is quick (kən); can\'t has a full “æ” and is stressed. A rising end means a yes/no question.',u11:'Compound nouns: the first part is strong. Phrasal verbs: the little word at the end is strong.',u12:'Between vowels T becomes a soft D. Before N it stops in the throat. After N it may vanish.',u13:'Listen for the jump: the last sound of one word moves onto the next word.',u14:'TH has a soft hiss or buzz with no hard start; T and D start with a tap. NG ends in the nose, with no g.',u15:'Listen for the small pause: it shows where one idea ends.',u16:'Read the question: the answer stresses the word that is new or corrected.',u17:'After s, sh, ch or j sounds you hear an extra syllable “iz”. After a voiced sound you hear a buzzing Z.',u18:'-teen is long and stressed at the end; -ty is stressed at the start, with a soft D.',u19:'Count the beats on your fingers, not the letters.',u20:'The short forms blend: gonna has no “going”, wanna has no T.',u21:'Listen for the longest, highest syllable; endings like -osis and -itis pull the stress.',u22:'W starts with round lips and no hiss; V has a buzzy hiss from teeth on the lip.',u23:'CH starts with a stop, like T; SH is smooth from the start. J buzzes; Y is a soft glide.',u24:'These vowels move: listen for the glide at the end. A vowel that stays still is the other word.',u25:'Listen to the vowel before the R: open “ah” (car), round “oh” (four), short “ih” (here), “eh” (air).',u26:'Find the suffix first: it tells you where the stress is.',u27:'Count syllables and listen for silent letters. Trust the sound, not the spelling.',u28:'Say the word slowly in your head and match each sound to a symbol.',u29:'The missing word is short and weak. Use the grammar to pick it.',u30:'Is the vowel long (it says its name) or short? Is the C or G before e, i or y?',u31:'Noun: strong first part. Verb: strong second part. -ate verbs end in a full “ate”.',u32:'Listen for a tiny extra sound: a quick L for \'ll, a quick D for \'d.',u34:'Read the situation first: sure or unsure? one choice or yes/no? A fall sounds finished, a rise sounds open.',u35:'E is “ee”, I is “eye”, G is “jee”, J is “jay”. For numbers, -teen is long at the end.',u36:'Instructions stress the action or number word; questions with where/how fall at the end.',u33:'British: no R after vowels, a crisp T, “ah” in dance. American: R, a soft D for T, “æ” in dance.'};
+const LH={u1:'Listen for the puff of air after P. B has no puff and sounds softer.',u2:'sheep is longer and tighter; ship is short and relaxed. For bad, listen for the wide, open “a”.',u3:'ay and oh slide at the end (late ends in a tiny y, coat in a tiny w). A flat, short vowel means the other word.',u4:'The strong syllable is longer and higher. Weak syllables sound like a quick “uh”.',u5:'V and Z buzz; F and S hiss. The vowel before V or Z is also longer.',u6:'After a voiceless sound, -ed is a quick T. Only after T or D do you hear an extra syllable.',u7:'R colors the whole vowel. Without R the vowel sounds short and clean.',u8:'cup is short and central; cop has a wide-open jaw. full is short and loose; fool is long and rounded.',u9:'Content words (nouns, verbs) are long and clear; the small words go by fast.',u10:'can is quick (kən); can\'t has a full “æ” and is stressed. A rising end means a yes/no question.',u11:'Compound nouns: the first part is strong. Phrasal verbs: the little word at the end is strong.',u12:'Between vowels T becomes a soft D. Before N it stops in the throat. After N it may vanish.',u13:'Listen for the jump: the last sound of one word moves onto the next word.',u14:'TH has a soft hiss or buzz with no hard start; T and D start with a tap. NG ends in the nose, with no g.',u15:'Listen for the small pause: it shows where one idea ends.',u16:'Read the question: the answer stresses the word that is new or corrected.',u17:'After s, sh, ch or j sounds you hear an extra syllable “iz”. After a voiced sound you hear a buzzing Z.',u18:'-teen is long and stressed at the end; -ty is short and stressed at the start (thirty, forty and eighty have a soft D).',u19:'Count the beats on your fingers, not the letters.',u20:'The short forms blend: gonna has no “going”, wanna has no T.',u21:'Listen for the longest, highest syllable; endings like -osis and -itis pull the stress.',u22:'W starts with round lips and no hiss; V has a buzzy hiss from teeth on the lip.',u23:'CH starts with a stop, like T; SH is smooth from the start. J buzzes; Y is a soft glide.',u24:'These vowels move: listen for the glide at the end. A vowel that stays still is the other word.',u25:'Listen to the vowel before the R: open “ah” (car), round “oh” (four), short “ih” (here), “eh” (air).',u26:'Find the suffix first: it tells you where the stress is.',u27:'Count syllables and listen for silent letters. Trust the sound, not the spelling.',u28:'Say the word slowly in your head and match each sound to a symbol.',u29:'The missing word is short and weak. Use the grammar to pick it.',u30:'Is the vowel long (it says its name) or short? Is the C or G before e, i or y?',u31:'Noun: strong first part. Verb: strong second part. -ate verbs end in a full “ate”.',u32:'Listen for a tiny extra sound: a quick L for \'ll, a quick D for \'d.',u34:'Read the situation first: sure or unsure? one choice or yes/no? A fall sounds finished, a rise sounds open.',u35:'E is “ee”, I is “eye”, G is “jee”, J is “jay”. For numbers, -teen is long at the end.',u36:'Instructions stress the action or number word; questions with where/how fall at the end.',u33:'British: no R after vowels, a crisp T, “ah” in dance. American: R, a soft D for T, “æ” in dance.'};
 const ITEM_UNIT=new Map();UNITS.forEach(u=>(u.hear||u.pairs||[]).forEach(it=>ITEM_UNIT.set(it,u)));
 const hintFor=it=>{const u=ITEM_UNIT.get(it);return u&&LH[u.id]||''};
 /* tip of the day: changes daily */
@@ -965,12 +987,12 @@ function drawMelody(cv,model,mine){
  line(model,'#fca311',7);line(mine,cs.getPropertyValue('--ink'),4);
 }
 /* returns an element: button + canvas; getClip() gives your latest clip url */
-function melodyGraph(modelText,getClip){
+function melodyGraph(modelText,getClip,getKv){
  const box=document.createElement('div');box.className='mg';
  box.innerHTML=`<button class="ghost" style="width:100%">📈 Compare melody graphs</button><div class="mgb" hidden><canvas></canvas><p class="mute small" style="margin:4px 0 0"><span style="color:#fca311">━</span> model &nbsp; <b>━</b> you. Up = higher pitch. Match the shape (where it rises and falls), not the exact height.</p><p class="small mgs" style="margin:4px 0 0"></p></div>`;
  const [b,bx]=[box.querySelector('button'),box.querySelector('.mgb')];
  b.onclick=async()=>{const clip=getClip();if(!clip){b.textContent='📈 Record yourself first';return}b.disabled=true;b.textContent='Analysing…';
-  try{await KO_READY;const m=KO[modelText];const url=m?m[koVoices(modelText)[0]]:null;
+  try{await KO_READY;const m=KO[modelText];const url=m?m[(getKv&&getKv())||koVoices(modelText)[0]]:null;
    const mine=pitchTrack(await decodeUrl(clip)),model=url?pitchTrack(await decodeUrl(url)):null;
    bx.hidden=false;drawMelody(bx.querySelector('canvas'),model,mine);
    const st=bx.querySelector('.mgs');
@@ -1063,7 +1085,7 @@ function home(tab){
  dropClips();
  if(tab&&TABS.some(t=>t[0]===tab)){TAB=tab;S.tab=tab;save()}
  const nav='<nav class="nav">'+TABS.map(([k,i,l])=>`<button data-t="${k}" class="${k===TAB?'on':''}"><svg class="ni" viewBox="0 0 24 24" width="22" height="22">${ICON[k]}</svg>${l}</button>`).join('')+'</nav>';
- const my=h(`<div id="tab"></div>${nav}`);
+ const my=h(`<div id="tab"></div>${nav}`,{top:TAB==='today',tab:true});
  app.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>home(b.dataset.t));
  const T=$('tab');
  ({today:tabToday,course:tabCourse,sounds:tabSounds,settings:tabSettings})[TAB](T,my);
@@ -1094,9 +1116,14 @@ function tabToday(T){
  <div class="banner small">Your voice recordings stay in this page's memory and are deleted when you leave or close it. Nothing is saved.</div>`;
  const nu=nextUp(),nb=document.createElement('button');nb.className='acc next';
  nb.innerHTML=`<small>Next up</small><b>${esc(nu.u.title)}</b><small>${esc(nu.why)}</small>`;
- nb.onclick=()=>nu.u.kind==='test'?testStart():ruleCard(nu.u);$('nextup').append(nb);
+ nb.onclick=()=>nu.u.kind==='test'?testStart():ruleCard(nu.u);
+ const cu=curInfo();
+ if(cu){const cb=document.createElement('button');cb.className='acc next';cb.id='cont';cb.innerHTML=`<small>Continue where you stopped</small><b>${esc(cu.u.title)}</b><small>${esc(cu.txt)}</small>`;cb.onclick=resumeCur;$('nextup').append(cb);
+  if(cu.u!==nu.u){nb.className='ghost';nb.style.cssText='width:100%;margin-bottom:12px';nb.textContent='Or start: '+nu.u.title;$('nextup').append(nb)}}
+ else $('nextup').append(nb);
  const L=(S.log||{})[dayStr()]||{},due0=revDue().length;
- const plan=[[due0?'Review · '+due0+' due':(L.r?'Review':'Review · nothing due'),!!L.r||!due0,()=>reviewStart(),!due0],['Session: '+nu.u.title,!!L.s,()=>nu.u.kind==='test'?testStart():ruleCard(nu.u)],['Ear challenge · 20 sounds'+(S.best?' · best '+S.best:''),L.c!==undefined,challengeStart]];
+ const plan=[[due0?'Review · '+due0+' due':(L.r?'Review':'Review · nothing due'),!!L.r||!due0,()=>reviewStart(),!due0],[L.s?'Session'+(L.s>1?'s · '+L.s:'')+' done today. One more: '+nu.u.title:'Session: '+nu.u.title,!!L.s,()=>nu.u.kind==='test'?testStart():ruleCard(nu.u)],['Ear challenge · 20 sounds'+(S.best?' · best '+S.best:''),L.c!==undefined,challengeStart]];
+ const hn=hardList().length;if(hn)plan.splice(2,0,['Say again · '+hn+(hn===1?' word':' words')+' you rated Close or Off',!!L.h,hardStart]);
  plan.forEach(([t,ok,f,off])=>{const b=document.createElement('button');b.className='planrow'+(ok?' ok':'');b.innerHTML=`<span class="ck">${ok?'✓':'○'}</span><span>${esc(t)}</span>`;if(off)b.disabled=true;else b.onclick=f;$('pl').append(b)});
  const mz=$('ms'),have=S.ms||[];MILESTONES.forEach(([n])=>{const r=document.createElement('div');r.className='small';r.style.margin='4px 0';r.innerHTML=(have.includes(n)?'<b style="color:var(--ok)">✓</b> ':'<span class="mute">○</span> ')+'<span class="'+(have.includes(n)?'':'mute')+'">'+esc(n)+'</span>';mz.append(r)});
  $('tip').innerHTML=`<p class="small" style="margin:0"><b>💡 Tip of the day</b><br>${esc(tipToday())}</p>`;
@@ -1148,7 +1175,7 @@ function tabSettings(T,my){
  <div class="card small"><p style="margin:0 0 4px"><b>Use it offline</b></p><p class="mute" style="margin:0 0 8px">The app opens without internet, and keeps each sound once it has played. To have every sound ready offline, download them all once (about 40 MB).</p><button class="ghost" id="dl" style="width:100%">Download all sounds</button><p class="mute" id="dls" style="margin:6px 0 0"></p></div>
  <div class="card small"><p style="margin:0 0 4px"><b>Your progress</b></p><p class="mute" style="margin:0 0 8px">Progress is saved only on this phone. Save a backup file now and then, or to move to a new phone.</p>
  <div class="row"><button class="ghost" id="ex">Save backup</button><button class="ghost" id="im">Restore backup</button></div><input type="file" id="imf" accept=".json,application/json" hidden>
- <button class="ghost" id="rs" style="width:100%;margin-top:10px;color:var(--bad)">Reset all progress</button><p class="mute" id="pst" style="margin:6px 0 0"></p></div>
+ ${localStorage.getItem(KEY+'.undo')?'<button class="ghost" id="un" style="width:100%;margin-top:10px">Undo the last restore or reset</button>':''}<button class="ghost" id="rs" style="width:100%;margin-top:10px;color:var(--bad)">Reset all progress</button><p class="mute" id="pst" style="margin:6px 0 0"></p></div>
  <div class="banner small">Your voice recordings stay in this page's memory and are deleted when you leave or close it. Only scores and settings are saved, on this phone.</div>
  <p class="mute small">Lessons follow zAmericanEnglish's phonetics and accent courses, reordered for Arabic speakers. Hum-the-melody, Listen &amp; write and the warm-up are modelled on the imitation methods Rachel's English teaches (original exercises, not her material). Audio: American voices made with the free Kokoro-82M model (Apache-2.0), plus US recordings from the Free Dictionary API (Wiktionary contributors, CC BY-SA) when available. Your phone's voices are used only if a file is missing.</p>`;
  $('sr').onchange=e=>{S.sr=e.target.checked;save()};
@@ -1156,8 +1183,9 @@ function tabSettings(T,my){
  const pst=$('pst');
  $('ex').onclick=()=>{const b=new Blob([JSON.stringify({app:'pronounce',v:1,saved:new Date().toISOString(),state:S},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='pronounce-backup-'+dayStr()+'.json';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);pst.textContent='Backup saved to your downloads.'};
  $('im').onclick=()=>$('imf').click();
- $('imf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=='pronounce'||!j.state||typeof j.state.units!=='object')throw 0;localStorage.setItem(KEY+'.undo',JSON.stringify(S));S=Object.assign({units:{},test:null,sr:false,rate:1,off:['af_nicole','am_puck']},j.state);save();pst.textContent='Restored the backup from '+(j.saved||'').slice(0,10)+'.';setTimeout(()=>home('settings'),900)}catch(_){pst.textContent='That file is not a Pronounce backup.'}};
- $('rs').onclick=()=>{const b=$('rs');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to erase all progress';pst.textContent='This deletes your scores, streak and review list on this phone. Save a backup first if you may want them.';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Reset all progress'}},5000);return}
+ if($('un'))$('un').onclick=()=>{try{const o=JSON.parse(localStorage.getItem(KEY+'.undo'));if(!o||typeof o.units!=='object')throw 0;localStorage.setItem(KEY+'.undo',JSON.stringify(S));S=o;save();home('today')}catch(e){pst.textContent='Nothing to undo.'}};
+ $('imf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const txt=await f.text();e.target.value='';try{const j=JSON.parse(txt);if(j.app!=='pronounce'||!j.state||typeof j.state.units!=='object')throw 0;localStorage.setItem(KEY+'.undo',JSON.stringify(S));S=Object.assign({units:{},test:null,sr:false,rate:1,off:['af_nicole','am_puck']},j.state);save();pst.textContent='Restored the backup from '+(j.saved||'').slice(0,10)+'.';setTimeout(()=>home('settings'),900)}catch(_){pst.textContent='That file is not a Pronounce backup.'}};
+ $('rs').onclick=()=>{const b=$('rs');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to erase all progress';pst.textContent='This deletes your scores, streak and review list on this phone. You can undo it once from here.';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Reset all progress'}},5000);return}
   localStorage.setItem(KEY+'.undo',JSON.stringify(S));S={units:{},test:null,sr:S.sr,rate:S.rate,off:S.off,nf:S.nf};save();home('today')};
  const dls=$('dls');
  const urls=()=>[...new Set(Object.values(KO).flatMap(m=>Object.values(m)))];
@@ -1177,9 +1205,14 @@ function tabSettings(T,my){
 }
 
 /* ---------- Hear: listen & choose ---------- */
-function lcRound(items,{title,stepN,onEnd,count}){
- const trials=[];const pool=shuffle(items);if(!pool.length)return home();while(trials.length<count)trials.push(...shuffle(pool));trials.length=count;
- let i=0,ok=0;const log=[];
+/* first: items to include for sure (sounds you missed before); keep: called after each answer so the round can be continued later; from: a kept round */
+function lcRound(items,{title,stepN,onEnd,count,first=[],keep,from}){
+ let trials=[];const pool=shuffle(items);if(!pool.length)return home();
+ if(from)trials=from.trials;
+ else{trials=shuffle(first).slice(0,count);trials.push(...pool.filter(x=>!trials.includes(x)));while(trials.length<count)trials.push(...shuffle(pool));trials.length=count;trials=shuffle(trials);
+  /* the same item twice in a row helps nobody */
+  for(let k=1;k<trials.length;k++)if(trials[k]===trials[k-1]){const j=trials.findIndex((x,m)=>x!==trials[k]&&trials[m-1]!==trials[k]&&trials[m+1]!==trials[k]&&trials[k+1]!==x&&trials[k-1]!==x);if(j>=0)[trials[k],trials[j]]=[trials[j],trials[k]]}}
+ let i=from?from.i:0;const log=from?from.log:[];let ok=log.filter(x=>x.right).length;
  const next=async()=>{
   if(i>=trials.length)return onEnd({ok,n:trials.length,log});
   const it=trials[i];const pair=Array.isArray(it);
@@ -1196,7 +1229,7 @@ function lcRound(items,{title,stepN,onEnd,count}){
   if(opts.some(x=>x.length>10)||opts.length>4)o.classList.add('wd');
   if(!pair&&it.word)o.classList.add('wd');
   const ai=pair?opts.indexOf(target):it.ai;
-  opts.forEach((w,k)=>{const b=document.createElement('button');b.textContent=w;b.onclick=async()=>{if(answered||!live(my))return;answered=true;const right=k===ai;if(right)ok++;if(!right&&hint)$('hn').innerHTML=`<p class="hint">💡 ${esc(hint)}</p>`;else if(right){const hb=app.querySelector('.hintb');if(hb)hb.remove()}log.push({it,set:pair?it:[it.play||it.show],target:pair?target:(it.play||it.show),right,noaudio:!pair&&!!it.noaudio});b.classList.add(right?'right':'wrong');o.children[ai].classList.add('right');const fb=$('fb');fb.className='fb '+(right?'ok':'no');
+  opts.forEach((w,k)=>{const b=document.createElement('button');b.textContent=w;b.onclick=async()=>{if(answered||!live(my))return;answered=true;const right=k===ai;if(right)ok++;if(!right&&hint)$('hn').innerHTML=`<p class="hint">💡 ${esc(hint)}</p>`;else if(right){const hb=app.querySelector('.hintb');if(hb)hb.remove()}log.push({it,set:pair?it:[it.play||it.show],target:pair?target:(it.play||it.show),right,noaudio:!pair&&!!it.noaudio});if(keep)keep({trials,i:i+1,log});b.classList.add(right?'right':'wrong');o.children[ai].classList.add('right');const fb=$('fb');fb.className='fb '+(right?'ok':'no');
    const nx=()=>{if(!live(my))return;const n=document.createElement('button');n.className='acc';n.style.width='100%';n.textContent='Next';n.onclick=()=>{i++;next()};$('nx').append(n)};
    if(!pair){fb.textContent=(right?'Right: ':'It was: ')+it.show;nx();if(!it.noaudio)await playWord(target,src);return}
    fb.textContent=right?'Right. Compare them, same voice:':'It was “'+target+'”. Compare them, same voice:';
@@ -1227,18 +1260,48 @@ function ruleCard(u){
  <div class="row"><button class="ghost" id="wu">1-min warm-up</button><button class="pri" id="go">Start · Hear</button></div>`);
  quit();
  $('wu').onclick=()=>warmUp(u);
- $('go').onclick=()=>lcRound(u.hear||u.pairs,{title:'Hear: '+u.title,stepN:1,count:14,onEnd:r=>sayRound(u,{lc:r})});
+ $('go').onclick=()=>{flushCur();hearStep(u)};
 }
 
-function sayRound(u,res){
- const items=shuffle(u.say).slice(0,8);let i=0;const sr=[];const self=[];
+/* ---------- an unfinished session is kept for a day, so a call or a closed tab doesn't lose it ---------- */
+/* S.cur = {u, t, step: hear|say|use, ...}; items are stored by content key (see REVMAP), never audio */
+const pack=(u,log)=>log.map(x=>({k:revKey(u,x.it),g:x.target,r:x.right?1:0}));
+const unpack=log=>log.map(x=>{const m=REVMAP.get(x.k);return m&&{it:m.it,set:[],target:x.g,right:!!x.r,noaudio:!Array.isArray(m.it)&&!!m.it.noaudio}}).filter(Boolean);
+function keepCur(u,step,o){S.cur=Object.assign({u:u.id,t:Date.now(),step},o);save()}
+/* dropping an unfinished session: what you missed in it still goes to Review */
+function flushCur(){const c=S.cur;if(!c)return;delete S.cur;const l=c.log||(c.lc||{}).log||[];revUpdate(l.filter(x=>!x.r).map(x=>({key:x.k,right:false})));save()}
+function curInfo(){const c=S.cur;if(!c)return null;const u=UBY[c.u];if(!u||Date.now()-c.t>DAY){flushCur();return null}
+ return {u,txt:c.step==='hear'?'Hear · '+c.i+' of '+c.trials.length+' done':c.step==='say'?'Say · '+c.i+' of '+c.items.length+' done':'Use · sentence '+(c.i+1)+' of '+u.use.length}}
+function resumeCur(){const c=S.cur,u=UBY[c.u];
+ if(c.step==='hear'){const tr=c.trials.map(k=>(REVMAP.get(k)||{}).it),log=unpack(c.log);if(tr.some(x=>!x)||log.length!==c.i){flushCur();return ruleCard(u)}return hearStep(u,{trials:tr,i:c.i,log})}
+ const res={lc:{ok:c.lc.ok,n:c.lc.n,log:unpack(c.lc.log)},sr:c.sr||[],self:c.self||[]};
+ return c.step==='say'?sayRound(u,res,c):useRound(u,res,c.i)}
+function hearStep(u,from){
+ const first=(u.hear||u.pairs).filter(it=>(S.rev||{})[revKey(u,it)]);
+ lcRound(u.hear||u.pairs,{title:'Hear: '+u.title,stepN:1,count:14,first,from,keep:k=>keepCur(u,'hear',{trials:k.trials.map(it=>revKey(u,it)),i:k.i,log:pack(u,k.log)}),onEnd:r=>sayRound(u,{lc:r})});
+}
+/* words you rated Close or Off come first next time, and in "Say again" on Today, until you rate them Good */
+const hardList=()=>Object.keys(S.hard||{}).map(k=>{const j=k.indexOf('~'),u=UBY[k.slice(0,j)],w=k.slice(j+1);const it=u&&u.say.find(x=>(x.t||x)===w);return it&&{u,it}}).filter(Boolean);
+function rateWord(u,w,k){S.hard=S.hard||{};const key=u.id+'~'+w;if(k==='good')delete S.hard[key];else S.hard[key]=k==='off'?2:1;save()}
+function hardStart(){
+ const l=shuffle(hardList()).slice(0,8);if(!l.length)return home();
+ sayRound(null,{},null,{list:l,onEnd:self=>{dropClips();logDay('h');const left=hardList().length,good=self.filter(x=>x.k==='good').length;
+  h(`<h2>Say again: done</h2><div class="card"><div class="res"><span>Now rated “good”</span><b>${good}/${self.length}</b></div><p class="small" style="margin:10px 0 0">${left?left+(left===1?' word is':' words are')+' still on the list. They come back here and in their unit.':'The list is empty. Nice work.'}</p></div><div class="banner">Your recordings have been deleted.</div><button class="pri" id="h" style="width:100%">Home</button>`);$('h').onclick=home}});
+}
+
+function sayRound(u0,res,from,extra){
+ let items,i=0;const sr=from?from.sr||[]:[];const self=from?from.self||[]:[];
+ if(extra)items=extra.list;
+ else if(from){items=from.items.map(w=>u0.say.find(x=>(x.t||x)===w)).filter(Boolean).map(it=>({u:u0,it}));i=Math.min(from.i,items.length)}
+ else{const hd=S.hard||{},isH=x=>hd[u0.id+'~'+(x.t||x)]||0;items=shuffle(shuffle(u0.say).sort((a,b)=>isH(b)-isH(a)).slice(0,8)).map(it=>({u:u0,it}))}
  const next=()=>{
-  if(i>=items.length)return useRound(u,Object.assign(res,{sr,self}));
-  const it=items[i];const w=typeof it==='string'?it:it.t;const show=typeof it==='string'?it:it.show;
+  if(i>=items.length)return extra?extra.onEnd(self):useRound(u0,Object.assign(res,{sr,self}));
+  if(!extra)keepCur(u0,'say',{items:items.map(x=>x.it.t||x.it),i,sr,self,lc:{ok:res.lc.ok,n:res.lc.n,log:pack(u0,res.lc.log)}});
+  const {u,it}=items[i];const w=typeof it==='string'?it:it.t;const show=typeof it==='string'?it:it.show;
   const norm=x=>x.toLowerCase().replace(/[^a-z]/g,'');const same=norm(show)===norm(w);
   const partner=typeof it==='string'?((u.pairs||[]).find(p=>p.includes(w))||[]).filter(x=>x!==w):[];
-  const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">${i+1} / ${items.length}</span></div>${steps(2)}
-  <h2>Say it</h2><p class="mute">Listen, record yourself, then compare. Check: ${esc(u.check)}</p>
+  const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">${i+1} / ${items.length}</span></div>${extra?'':steps(2)}
+  <h2>${extra?'Say again':'Say it'}</h2><p class="mute">Listen, record yourself, then compare. Check: ${esc(u.check)}</p>
   <div class="card">${same?`<div class="big" style="${show.length>12?'font-size:32px':''}">${esc(show)}</div>`:`<div class="big" style="${w.length>12?'font-size:30px':''}">${esc(w)}</div><p style="text-align:center;font-size:20px;font-weight:600;margin:0;color:var(--mute)">${esc(show)}</p>`}${partner.length?`<p class="mute" style="text-align:center;margin:0">not “${esc(partner.join('” / “'))}”</p>`:''}
   <div class="row" style="margin-top:12px"><button class="pri" id="model">▶ Model</button><button id="mine" disabled>▶ Me</button><button id="ab" disabled>▶ Both</button></div>
   <div id="mic" style="margin-top:10px"></div><div id="chk" style="margin-top:10px"></div><div class="fb" id="fb"></div>${SOUNDS.some(x=>x.u===u.id)?`<details class="tips"><summary>💡 Mouth tips</summary>${SOUNDS.filter(x=>x.u===u.id).map(x=>`<p class="small" style="margin:6px 0"><b>/${esc(x.s)}/ ${esc(x.k)}:</b> ${esc(x.how)}</p>`).join('')}</details>`:''}</div>
@@ -1253,7 +1316,7 @@ function sayRound(u,res){
   $('mic').append(micButton('Record',url=>{if(!live(my))return;clip=url;['mine','ab'].forEach(id=>$(id).disabled=false);playMine(url);showRate()},4000));
   $('mine').onclick=()=>playMine(clip);
   $('ab').onclick=async()=>{await model();if(live(my)&&clip){await wait(250);await playMine(clip)}};
-  if(KO[w]&&/\s/.test(w))$('mic').after(melodyGraph(w,()=>clip));
+  if(KO[w]&&/\s/.test(w))$('mic').after(melodyGraph(w,()=>clip,()=>src&&src.kv));
   {const yg=document.createElement('p');yg.className='small';yg.style.cssText='text-align:center;margin:10px 0 0';yg.innerHTML=yglish(w);$('fb').after(yg)}
   if(S.sr&&SR){const c=document.createElement('button');c.className='ghost';c.style.width='100%';c.textContent='Rough check: what did Chrome hear?';c.onclick=async()=>{cancelRec();stopAudio();const fb=$('fb');fb.className='fb';fb.textContent='Listening… say “'+w+'”';const alts=await listen();if(!live(my))return;if(alts===null){fb.className='fb no';fb.textContent='Speech check unavailable right now.';return}
    const target=words(w),first=words(alts[0]||''),any=alts.flatMap(words);
@@ -1262,15 +1325,16 @@ function sayRound(u,res){
    fb.className='fb '+(hit?'ok':'no');
    fb.textContent=hit?'Understood: “'+w+'”.':heardP?'Heard “'+heardP+'” — '+u.check:(target.every(x=>any.includes(x))?'Close: “'+w+'” was a later guess. Heard “'+(alts[0]||'…')+'”.':'Heard “'+(alts[0]||'nothing')+'”. Try again.');showRate()};
    $('chk').append(c)}
-  function showRate(){const r=$('rate');if(!r||r.children.length)return;[['Good','good'],['Close','close'],['Off','off']].forEach(([l,k])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{self.push({w,k});i++;next()};r.append(b)});const p=document.createElement('p');p.className='mute small';p.style.width='100%';p.style.margin='4px 0 0';p.textContent='How close was your recording to the model?';r.prepend(p)}
+  function showRate(){const r=$('rate');if(!r||r.children.length)return;[['Good','good'],['Close','close'],['Off','off']].forEach(([l,k])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{self.push({w,k});rateWord(u,w,k);i++;next()};r.append(b)});const p=document.createElement('p');p.className='mute small';p.style.width='100%';p.style.margin='4px 0 0';p.textContent='How close was your recording to the model?';r.prepend(p)}
  };
  next();
 }
 
-function useRound(u,res){
- let i=0;const items=u.use;
+function useRound(u,res,at=0){
+ let i=at;const items=u.use;
  const next=()=>{
   if(i>=items.length)return done(u,res);
+  keepCur(u,'use',{i,sr:res.sr,self:res.self,lc:{ok:res.lc.ok,n:res.lc.n,log:pack(u,res.lc.log)}});
   const s=items[i];
   const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">${i+1} / ${items.length}</span></div>${steps(3)}
   <h2>Use it: shadow</h2><p class="mute">Play on loop and speak along just behind the voice, 3–5 times. Then record one take.</p>
@@ -1289,7 +1353,7 @@ function useRound(u,res){
   $('echo').onclick=async()=>{const id=++run,ef=$('ef');for(let k=0;k<3;k++){if(id!==run||!live(my))return;ef.className='fb';ef.textContent='Listen…';const t0=Date.now();await speak(s,{kv,voice:v});if(id!==run||!live(my))return;ef.className='fb ok';ef.textContent='Your turn: say it';await wait(Math.max(1500,(Date.now()-t0)*1.3+500));}if(id===run&&live(my)){ef.className='fb';ef.textContent='Compare:';await speak(s,{kv,voice:v});if(id===run&&live(my))ef.textContent=''}};
   $('mic').append(micButton('Record one take',url=>{if(!live(my))return;run++;clip=url;['mine','ab'].forEach(id=>$(id).disabled=false);playMine(url)},9000));
   $('mine').onclick=()=>{run++;playMine(clip)};
-  $('ab').parentNode.after(melodyGraph(s,()=>clip));
+  $('ab').parentNode.after(melodyGraph(s,()=>clip,()=>kv));
   $('ab').onclick=async()=>{const id=++run;await speak(s,{kv,voice:v});if(id===run&&live(my)&&clip){await wait(300);await playMine(clip)}};
   $('nx').onclick=()=>{i++;next()};
  };
@@ -1297,20 +1361,20 @@ function useRound(u,res){
 }
 
 function done(u,res){
- dropClips();
+ dropClips();delete S.cur;
  const st=S.units[u.id]||{sessions:0,hist:[]};st.sessions++;
  const srHits=res.sr.length?res.sr.filter(x=>x.hit).length:null;
  st.hist=(st.hist||[]).concat({d:new Date().toLocaleDateString(),lc:res.lc.ok+'/'+res.lc.n,sr:srHits===null?null:srHits+'/'+res.sr.length,good:res.self.filter(x=>x.k==='good').length}).slice(-30);
  S.units[u.id]=st;save();logDay('s');
  revUpdate(res.lc.log.map(x=>({key:revKey(u,x.it),right:x.right})));
- const missed=res.lc.log.filter(x=>!x.right).map(x=>x.target);
+ const missed=res.lc.log.filter(x=>!x.right).map(x=>x.target),again=[...new Set(res.self.filter(x=>x.k!=='good').map(x=>x.w))];
  const pct=Math.round(100*res.lc.ok/res.lc.n);
  h(`${steps(3)}<h2>Session done</h2>
  <div class="card"><div class="res"><span>Hear (listening)</span><b>${res.lc.ok}/${res.lc.n}</b></div><div class="bar" style="margin:6px 0 12px"><span style="width:${pct}%"></span></div>
  ${srHits!==null?`<div class="res"><span>Speech check understood you</span><b>${srHits}/${res.sr.length}</b></div>`:''}
  ${res.self.length?`<div class="res"><span>Your own rating “good”</span><b>${res.self.filter(x=>x.k==='good').length}/${res.self.length}</b></div>`:''}
  ${missed.length?`<p class="small" style="margin:12px 0 0"><b>Missed when listening</b> <span class="mute">(tap to hear again)</span></p><div class="chips" id="miss"></div>`:''}</div>
- ${missed.length?'<p class="mute small">Missed items go into your Review: they come back tomorrow, then a few days later, until they stick.</p>':''}<div class="banner">Your recordings from this session have been deleted.</div>
+ ${again.length?`<p class="small"><b>To say again:</b> ${esc(again.join(' · '))}. <span class="mute">They wait on Today under “Say again”.</span></p>`:''}${missed.length?'<p class="mute small">Missed items go into your Review: they come back tomorrow, then a few days later, until they stick.</p>':''}<div class="banner">Your recordings from this session have been deleted.</div>
  <p class="mute small">Gains from this kind of practice usually show after about 5 weeks of steady use. Short daily sessions are enough.</p>
  <button class="pri" style="width:100%" id="h">Home</button>`);
  $('h').onclick=home;
