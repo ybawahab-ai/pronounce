@@ -1248,6 +1248,89 @@ function lcRound(items,{title,stepN,onEnd,count,first=[],keep,from}){
  next();
 }
 
+/* ---------- trial on unit 1 (Dec 22, 2026): each list says which units have the extra step; empty a list to remove that step ----------
+   cafe: 6 words with café noise behind them, after Hear (not counted in the score or Review) · talk: 30 seconds of free talk after Use */
+const TRIAL={cafe:['u1'],talk:['u1']};
+const CAFE_LV=[['A quiet café',12],['A busy café',6],['A loud café',1]]; /* how much louder the word is than the noise, in dB */
+/* the noise is four of the app's own voices reading different passages at once */
+const CAFE_MIX=[[0,'af_heart'],[1,'am_michael'],[3,'af_bella'],[6,'am_fenrir']];
+let CAFE=null;
+const rmsOf=d=>{let e=0,n=0,p=0;for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>p)p=v}for(let i=0;i<d.length;i++)if(Math.abs(d[i])>p*.05){e+=d[i]*d[i];n++}return Math.sqrt(e/(n||1))};
+async function cafeLoad(){
+ if(CAFE)return CAFE;await KO_READY;ACX=ACX||new (window.AudioContext||window.webkitAudioContext)();
+ const bufs=await Promise.all(CAFE_MIX.map(async([p,v])=>{const m=KO[PASSAGES[p].x]||{};const r=await fetch(m[v]||Object.values(m)[0]);if(!r.ok)throw 0;return ACX.decodeAudioData(await r.arrayBuffer())}));
+ const len=Math.min(...bufs.map(b=>b.length)),out=ACX.createBuffer(1,len,bufs[0].sampleRate),o=out.getChannelData(0);
+ bufs.forEach((b,k)=>{const d=b.getChannelData(0),g=.1/rmsOf(d),off=Math.floor(k*len/5);for(let i=0;i<len;i++)o[i]+=d[(i+off)%len]*g});
+ const r=rmsOf(o);for(let i=0;i<len;i++)o[i]*=.1/r;
+ return CAFE=out;
+}
+/* one word inside the noise: noise starts first, the word comes after 0.7 s */
+async function playNoisy(url,db){
+ const my=SCREEN;const noise=await cafeLoad(),word=await decodeUrl(url);if(ACX.state==='suspended')await ACX.resume();if(!live(my))return;
+ stopAudio();
+ const wr=rmsOf(word.getChannelData(0)),ng=wr/.1/Math.pow(10,db/20),t=ACX.currentTime+.05,end=t+.7+word.duration+.5;
+ const peak=b=>{const d=b.getChannelData(0);let p=0;for(let i=0;i<d.length;i++)p=Math.max(p,Math.abs(d[i]));return p};
+ const master=ACX.createGain();master.gain.value=Math.min(1,.95/(peak(word)+peak(noise)*ng));master.connect(ACX.destination);
+ const n=ACX.createBufferSource(),g=ACX.createGain();n.buffer=noise;n.loop=true;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(ng,t+.3);g.gain.setValueAtTime(ng,end-.3);g.gain.linearRampToValueAtTime(0,end);n.connect(g).connect(master);
+ const w=ACX.createBufferSource();w.buffer=word;w.connect(master);
+ return new Promise(res=>{const a={pause(){try{n.stop();w.stop()}catch(e){}},_done:res};CUR=a;n.onended=()=>{if(CUR===a)CUR=null;res()};n.start(t,Math.random()*noise.duration);n.stop(end);w.start(t+.7)});
+}
+async function cafeRound(u,then){
+ const ps=shuffle(u.pairs).slice(0,6);let i=0;const got=[0,0,0];
+ const last=(S.cafe||[]).slice(-1)[0];
+ const intro=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">Extra · about 1 minute</span></div>${steps(1)}
+ <h2>Now in a café</h2><div class="card"><p style="margin:0">Same words, but people are talking behind them. Six words, from quiet to loud.</p><p class="mute small" style="margin:10px 0 0">It gets hard on purpose. This round isn't part of your score.${last?` Last time: ${last.ok}/6.`:''}</p></div>
+ <div class="row"><button class="ghost" id="sk">Skip</button><button class="pri" id="go">Start</button></div><div class="fb" id="fb"></div>`);
+ quit();$('sk').onclick=then;
+ cafeLoad().catch(()=>{});
+ $('go').onclick=async()=>{const b=$('go');b.disabled=true;b.textContent='Getting ready…';
+  ACX=ACX||new (window.AudioContext||window.webkitAudioContext)();if(ACX.state==='suspended')ACX.resume();
+  try{await cafeLoad()}catch(e){if(live(intro)){b.disabled=false;b.textContent='Try again';$('fb').className='fb no';$('fb').textContent='The café sound didn\'t load. Check your connection, or skip this round.'}return}
+  if(live(intro))next()};
+ function next(){
+  if(i>=ps.length){const ok=got[0]+got[1]+got[2];S.cafe=(S.cafe||[]).concat({d:dayStr(),ok}).slice(-30);save();
+   h(`${steps(1)}<h2>Café round done</h2><div class="card">${CAFE_LV.map(([n],k)=>`<div class="res"><span>${n}</span><b>${got[k]}/2</b></div>`).join('')}</div>
+   <p class="mute small">Missing some in the loud café is normal. In real life the sentence around the word helps you too.</p><button class="pri" id="go" style="width:100%">Continue · Say</button>`);$('go').onclick=then;return}
+  const lv=Math.floor(i/2),[name,db]=CAFE_LV[lv],pair=ps[i],target=pick(pair),kos=koVoices(target),kv=pick(kos),url=KO[target][kv];
+  const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">${i+1} / ${ps.length}</span></div>${steps(1)}
+  <h2>${name}</h2><p class="mute">Which word did you hear?</p>
+  <div class="card"><div class="pb"><button class="playbig" id="again" aria-label="Play again"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></button><span class="mute small">Play again</span></div><div class="opts" id="o"></div><div class="fb" id="fb"></div></div><div id="nx"></div>`);
+  quit();let answered=false;
+  const play=()=>playNoisy(url,db).catch(()=>playUrl(url));
+  $('again').onclick=play;
+  shuffle(pair).forEach(w=>{const b=document.createElement('button');b.textContent=w;b.dataset.w=w;b.onclick=()=>{if(answered)return;answered=true;stopAudio();const right=w===target;if(right)got[lv]++;
+   b.classList.add(right?'right':'wrong');$('o').querySelectorAll('button').forEach(x=>{if(x.dataset.w===target)x.classList.add('right')});
+   const fb=$('fb');fb.className='fb '+(right?'ok':'no');fb.textContent=(right?'Right.':'It was “'+target+'”.')+' Hear them without the noise:';
+   const rp=document.createElement('div');rp.className='row';rp.style.marginTop='10px';pair.forEach(x=>{const r=document.createElement('button');r.textContent='▶ '+x;r.onclick=()=>playWord(x,{kv});rp.append(r)});fb.after(rp);
+   const n=document.createElement('button');n.className='acc';n.style.width='100%';n.textContent='Next';n.onclick=()=>{i++;next()};$('nx').append(n)};$('o').append(b)});
+  play();
+ }
+}
+/* free talk: use the sound in your own sentences, not only when reading */
+const TALK={u1:{q:['Describe a place you like to go on the weekend. Who are the people there, and what happens?','What makes a good boss? Give an example of a big problem and how a good boss helps.','Plan a birthday party. What do you buy, and which people do you bring?'],
+ w:['people','place','park','party','problem','help','put','happen','big','busy','better','buy','bring','boss','job'],
+ c:['The puff on P: people, place, party','No puff and a buzz on B: big, busy, buy','P didn\'t turn into B when you talked faster']}};
+function talkRound(u,then){
+ const T=TALK[u.id];if(!T)return then();
+ let k=(S.talkN||0)%T.q.length,clip=null,tick=0;
+ const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">Extra · about 1 minute</span></div>${steps(3)}
+ <h2>Free talk</h2><p class="mute">Talk for about 30 seconds in your own words. Keep the sounds clear while you think about the idea.</p>
+ <div class="card"><p style="font-size:20px;font-weight:600;margin:0 0 6px" id="tq"></p><button class="ghost" id="oq" style="font-size:15px">Another question</button>
+ <p class="mute small" style="margin:10px 0 0">Words that may help. Use 4 or 5:</p><p style="margin:4px 0 12px;line-height:1.7">${T.w.map(esc).join(' · ')}</p>
+ <div id="mic"></div><p class="mute small" id="tm" style="text-align:center;margin:8px 0 0" aria-live="off"></p><div id="res"></div></div>
+ <button class="ghost" id="nx" style="width:100%">Skip this today</button>`);
+ quit();const showQ=()=>{$('tq').textContent=T.q[k]};showQ();$('oq').onclick=()=>{k=(k+1)%T.q.length;showQ()};
+ $('nx').onclick=()=>{if(clip){S.talkN=k+1;save()}then()};
+ $('mic').append(micButton('Start talking',async url=>{if(!live(my))return;clip=url;$('tm').textContent='';const r=$('res');
+  let a=null;try{a=analyseSpeech(await decodeUrl(url))}catch(e){}if(!live(my))return;
+  const nx=$('nx');nx.className='acc';nx.textContent='Finish';
+  if(!a||a.speech<5){r.innerHTML='<p class="fb no">That was very short or very quiet. Try once more?</p>';return}
+  r.innerHTML=`<div class="res" style="margin-top:12px"><span>You talked for</span><b>${Math.round(a.speech)} s</b></div><button id="mine" style="width:100%;margin-top:10px">▶ Listen to me</button>
+  <p class="small" style="margin:12px 0 4px"><b>Listen once and check:</b></p>${T.c.map(c=>`<label class="toggle small" style="margin:8px 0"><input type="checkbox"> ${esc(c)}</label>`).join('')}<p class="mute small" style="margin:8px 0 0">One not clear? Record again and fix only that one.</p>`;
+  $('mine').onclick=()=>playMine(clip)},60000));
+ tick=setInterval(()=>{if(!live(my)){clearInterval(tick);return}const el=$('tm');if(recState&&!recState.cancelled){recState.t0=recState.t0||Date.now();const s=Math.floor((Date.now()-recState.t0)/1000);el.textContent=s<30?s+' s of 30':s+' s. Good, finish your sentence.'}else if(el.textContent)el.textContent=''},250);
+}
+
 /* ---------- unit session ---------- */
 function ruleCard(u){
  (u.pairs||[]).flat().concat(u.say.filter(x=>typeof x==='string')).forEach(w=>human(w));
@@ -1278,7 +1361,7 @@ function resumeCur(){const c=S.cur,u=UBY[c.u];
  return c.step==='say'?sayRound(u,res,c):useRound(u,res,c.i)}
 function hearStep(u,from){
  const first=(u.hear||u.pairs).filter(it=>(S.rev||{})[revKey(u,it)]);
- lcRound(u.hear||u.pairs,{title:'Hear: '+u.title,stepN:1,count:14,first,from,keep:k=>keepCur(u,'hear',{trials:k.trials.map(it=>revKey(u,it)),i:k.i,log:pack(u,k.log)}),onEnd:r=>sayRound(u,{lc:r})});
+ lcRound(u.hear||u.pairs,{title:'Hear: '+u.title,stepN:1,count:14,first,from,keep:k=>keepCur(u,'hear',{trials:k.trials.map(it=>revKey(u,it)),i:k.i,log:pack(u,k.log)}),onEnd:r=>{const go=()=>sayRound(u,{lc:r});TRIAL.cafe.includes(u.id)&&u.pairs?cafeRound(u,go):go()}});
 }
 /* words you rated Close or Off come first next time, and in "Say again" on Today, until you rate them Good */
 const hardList=()=>Object.keys(S.hard||{}).map(k=>{const j=k.indexOf('~'),u=UBY[k.slice(0,j)],w=k.slice(j+1);const it=u&&u.say.find(x=>(x.t||x)===w);return it&&{u,it}}).filter(Boolean);
@@ -1333,7 +1416,7 @@ function sayRound(u0,res,from,extra){
 function useRound(u,res,at=0){
  let i=at;const items=u.use;
  const next=()=>{
-  if(i>=items.length)return done(u,res);
+  if(i>=items.length)return TRIAL.talk.includes(u.id)?talkRound(u,()=>done(u,res)):done(u,res);
   keepCur(u,'use',{i,sr:res.sr,self:res.self,lc:{ok:res.lc.ok,n:res.lc.n,log:pack(u,res.lc.log)}});
   const s=items[i];
   const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">${i+1} / ${items.length}</span></div>${steps(3)}
@@ -1342,7 +1425,7 @@ function useRound(u,res,at=0){
   <div class="top" style="margin-bottom:10px"><span class="mute small">Speed</span><span id="sp"></span></div>
   <div class="row"><button class="pri" id="loop">↻ Loop ×4</button><button id="once">▶ Once</button></div><button class="ghost" id="echo" style="width:100%;margin-top:10px;white-space:normal">⇄ Echo ×3: model, your turn, model</button><div class="fb" id="ef"></div>
   <div id="mic" style="margin-top:10px"></div><div class="row" style="margin-top:10px"><button id="mine" disabled>▶ Me</button><button id="ab" disabled>▶ Both</button></div></div>
-  <button class="acc" id="nx" style="width:100%">${i<items.length-1?'Next sentence':'Finish'}</button>`);
+  <button class="acc" id="nx" style="width:100%">${i<items.length-1?'Next sentence':TRIAL.talk.includes(u.id)?'Next: free talk':'Finish'}</button>`);
   $('sp').append(speedCtl());
   {const mc=melodyCard(SHOW[s]);if(mc)$('mic').before(mc)}
   quit();
