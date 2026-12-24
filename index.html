@@ -1208,25 +1208,28 @@ function measureWord(d,sr0){
  /* F1 and F2 melted into one peak (open vowels of high voices): the next peak is really F3 */
  F.forEach(f=>{if(f[0].f>560&&f[1].f>2850)f.splice(0,1,{f:f[0].f*.88},{f:f[0].f*1.3})});
  const out={dur:(be-bs)*5,F1:F.length?md(F.map(f=>f[0].f)):0,F2:F.length?md(F.map(f=>f[1].f)):0};
+ /* how steady the two peaks are across the vowel (median spread, log scale): a jumpy track is a misreading, not a vowel */
+ out.sp=[['F1',0],['F2',1]].reduce((w,[k,j])=>Math.max(w,out[k]?md(F.map(f=>Math.abs(Math.log(f[j].f/out[k])))):1),0);
  out.F3=md(F.map(f=>f[2]?f[2].f:NaN).filter(v=>v)||[0]);
  /* puff: from the burst (sound above 2 kHz jumps up) to the voice (the band under 400 Hz reaches vowel strength and stays) */
  {const n=Math.round(sr0/500),c=Math.floor((bs*H+150)/sr*500),up=[];let y1=0,x1=0,z1=0,w1=0;const rc=1/(4000*Math.PI),al=rc/(rc+1/sr0);let e=0,k=0;
   for(let i=0;i<d.length;i++){y1=al*(y1+d[i]-x1);x1=d[i];z1=al*(z1+y1-w1);w1=y1;e+=z1*z1;if(++k===n){up.push(Math.sqrt(e/n));e=k=0}}
   const l8=resample(d,sr0,800),lo=[];for(let i=0;i<up.length;i++){let q=0,m=0;const m0=Math.round(i*1.6);for(let j=m0-4;j<=m0+4;j++)if(l8[j]!==undefined){q+=l8[j]**2;m++}lo.push(m?Math.sqrt(q/m):0)}
-  const v=[c+20,c+70],A=md(up.slice(...v)),B=md(lo.slice(...v)),nh=md(up.slice(0,80)),mean=(z,i,m)=>z.slice(i,i+m).reduce((p,q)=>p+q,0)/m;
-  let i=Math.max(0,c-80);while(i<c+25&&!(up[i]>Math.max(5*nh,.25*A)&&mean(up,i,10)>Math.max(4*nh,.2*A)))i++;
-  let j=i;while(j<c+80&&mean(lo,j,10)<.6*B)j++;
+  const v=[c+20,c+70],A=md(up.slice(...v)),B=md(lo.slice(...v)),nh=Math.max(md(up.slice(0,80)),md(up.slice(Math.max(0,c-135),Math.max(20,c-85)))),mean=(z,i,m)=>z.slice(i,i+m).reduce((p,q)=>p+q,0)/m;
+  let i=Math.max(0,c-80);while(i<c+25&&!(up[i]>Math.max(5*nh,.08*A)&&mean(up,i,10)>Math.max(4*nh,.06*A)))i++;
+  let j=i;while(j<c+80&&mean(lo,j,10)<.75*B)j++;
   out.vot=i>=c+25||j>=c+80?null:(j-i)*2;out.on=i/500;out.vs=j/500}
  return out}
 
-/* The pairs. Only pairs that passed a check with American voices whose words were known (noise added, and the same word said twice
-   had to come out as "no difference") are here; cup/cop, hat/hot, pen/pan, sit/seat, ice/eyes and full/fool did not pass. ref: the usual American difference
-   (vowels: log ratio of F1 and F2 from the first word to the second; length: how many times longer the second vowel is). */
+/* The pairs. Only pairs that passed a check with American voices whose words were known are here: the two words had to come out different, and
+   the same word said twice had to come out the same. cup/cop, fill/feel, live/leave, hat/hot, pen/pan, sit/seat, ice/eyes and full/fool did not pass.
+   ref, vowels: usual American log ratio of F1 and F2 from the first word to the second (this app's voices, Hillenbrand 1995, and about 200 people
+   from Google's Speech Commands recordings). ref, length: how many times longer the second vowel is in this app's voices. */
 const LAB=[
  {k:'p',t:'P or B: the puff',d:'Is there a puff of air after your P?',c:'#0b86a8',ic:'P',p:[['pie','buy'],['pig','big'],['pan','ban'],['park','bark']]},
- {k:'v',t:'Two vowels, or one?',d:'See how far apart your two vowels are',c:'#7c4ddb',ic:'ɪ',p:[['ship','sheep',[-.24,.24]],['fill','feel',[-.49,.47]],['live','leave',[-.30,.24]],['bit','bet',[.30,-.07]],['bed','bad',[.14,-.01]]]},
+ {k:'v',t:'Two vowels, or one?',d:'See how far apart your two vowels are',c:'#7c4ddb',ic:'ɪ',p:[['ship','sheep',[-.2,.22]],['bit','bet',[.27,-.08]],['bed','bad',[.2,-.02]]]},
  {k:'l',t:'Long vowel before a voiced ending',d:'What tells cab from cap is mostly the vowel\'s length',c:'#d9480f',ic:'↔',p:[['cap','cab',1.6],['leaf','leave',1.3],['safe','save',1.3],['price','prize',1.2]]}];
-const LABTIP={ship:'For ship, relax: tongue a little lower, lips neutral. For sheep, spread the lips and push the tongue up and forward.',fill:'For fill, relax and drop the tongue a little. For feel, spread the lips and lift the tongue high and forward.',live:'For live, relax and drop the tongue a little. For leave, spread the lips and lift the tongue high and forward.',bit:'Keep the tongue forward for both. For bet, open the jaw a little more. In Arabic both can sound like كسرة, so make the jaw do the work.',bed:'For bed, the jaw opens only a little. For bad, drop it much more and keep the tongue forward.'};
+const LABTIP={ship:'For ship, relax: tongue a little lower, lips neutral. For sheep, spread the lips and push the tongue up and forward.',bit:'Keep the tongue forward for both. For bet, open the jaw a little more. In Arabic both can sound like كسرة, so make the jaw do the work.',bed:'For bed, the jaw opens only a little. For bad, drop it much more and keep the tongue forward.'};
 const LABK=x=>x[0]+'/'+x[1];
 /* a pair is remembered only as "clear" or not, with the day; never the recording */
 function labHome(){
@@ -1240,14 +1243,23 @@ function labHome(){
 }
 /* the first lab pair that a unit also practises; back returns to that unit */
 const labFor=u=>{const w=new Set((u.pairs||[]).map(p=>p.slice().sort().join('/')));for(let g=0;g<LAB.length;g++){const i=LAB[g].p.findIndex(x=>w.has([x[0],x[1]].sort().join('/')));if(i>=0)return [g,i]}return null};
-function labPair(gi,i,back){
- const g=LAB[gi],x=g.p[i],clip=[null,null],m=[null,null];
- const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">Sound lab · ${i+1} of ${g.p.length}</span></div>
+/* sound cards that have a pair in the lab */
+const LABS={p:[0,0],b:[0,0],i:[1,0],'ɪ':[1,0],'ɛ':[1,1],'æ':[1,2],v:[2,1],z:[2,3]};
+/* pairs that did not come out clear return like a review: tomorrow, then after 3 more days, and they leave after two clear days.
+   S.labq = {'pie/buy': {b: clear days so far, due: ms}}, S.labv = {'pie/buy': [day, last number]}: numbers only, never audio */
+const labDue=()=>{const o=[];LAB.forEach((g,a)=>g.p.forEach((x,i)=>{const q=(S.labq||{})[LABK(x)];if(q&&q.due<=Date.now())o.push([a,i])}));return o};
+const labDay=n=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+n);return d.getTime()};
+function labKeep(k,ok){const Q=S.labq=S.labq||{},q=Q[k];if(!ok)Q[k]={b:0,due:labDay(1)};else if(q&&q.due<=Date.now()){if(q.b>=1)delete Q[k];else Q[k]={b:1,due:labDay(3)}}return Q[k]}
+function labAgain(){const l=labDue();l.length?labPair(...l[0],home,l):home()}
+/* back: where ✕ goes; run: the list of due pairs when opened from Today's plan */
+function labPair(gi,i,back,run){
+ const g=LAB[gi],x=g.p[i],clip=[null,null],m=[null,null],nextRun=run&&run[run.findIndex(r=>r[0]===gi&&r[1]===i)+1];
+ const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">${run?'Measure again · '+(run.findIndex(r=>r[0]===gi&&r[1]===i)+1)+' of '+run.length:'Sound lab · '+(i+1)+' of '+g.p.length}</span></div>
  <h2 style="margin-bottom:4px">${esc(x[0])} / ${esc(x[1])}</h2><p class="mute" style="margin-top:0">${g.k==='p'?'Hold the phone a hand\'s width from your mouth, a little to the side. Say each word once.':g.k==='l'?'Say each word once, both at the same speed.':'Say each word once, clearly, in your normal voice.'}</p>
- ${[0,1].map(n=>`<div class="card"><div class="top" style="margin:0 0 10px"><b style="font-size:24px">${esc(x[n])}</b><span class="row" style="flex:0 0 auto"><button class="ghost" id="md${n}" style="padding-left:12px;padding-right:12px">▶ Model</button><button class="ghost" id="me${n}" style="padding-left:12px;padding-right:12px" disabled>▶ Me</button></span></div><div id="mc${n}"></div><p class="small fb" id="st${n}" style="min-height:0;margin:0"></p></div>`).join('')}
+ ${[0,1].map(n=>`<div class="card"><div class="top" style="margin:0 0 10px"><b style="font-size:24px">${esc(x[n])}</b><span class="row" style="flex:0 0 auto"><button class="ghost" id="md${n}" style="flex:0 0 auto;padding-left:14px;padding-right:14px">▶ Model</button><button class="ghost" id="me${n}" style="flex:0 0 auto;padding-left:14px;padding-right:14px" disabled>▶ Me</button></span></div><div id="mc${n}"></div><p class="small fb" id="st${n}" style="min-height:0;margin:0"></p></div>`).join('')}
  <div id="res" aria-live="polite"></div>
- <div class="row"><button class="ghost" id="pv">‹ All pairs</button><button class="ghost" id="nx">${i<g.p.length-1?'Next pair ›':'Finish ›'}</button></div>`);
- $('q').onclick=()=>back?back():labHome();$('pv').onclick=labHome;$('nx').onclick=()=>i<g.p.length-1?labPair(gi,i+1,back):labHome();
+ <div class="row"><button class="ghost" id="pv">‹ All pairs</button><button class="ghost" id="nx">${(run?nextRun:i<g.p.length-1)?'Next pair ›':'Finish ›'}</button></div>`);
+ $('q').onclick=()=>back?back():labHome();$('pv').onclick=labHome;$('nx').onclick=()=>run?(nextRun?labPair(...nextRun,back,run):home()):i<g.p.length-1?labPair(gi,i+1,back):labHome();
  /* some model voices have hardly any puff, so P words use the ones that clearly do */
  const kv=w=>{const ok=koVoices(w),good=g.k==='p'?ok.filter(v=>['af_heart','af_bella','am_michael'].includes(v)):ok;return pick(good.length?good:ok)};
  [0,1].forEach(n=>{
@@ -1256,15 +1268,22 @@ function labPair(gi,i,back){
   $('mc'+n).append(micButton('Say '+x[n],async url=>{if(!live(my))return;clip[n]=url;m[n]=null;$('me'+n).disabled=false;$('st'+n).textContent='Measuring…';$('st'+n).className='small fb';$('res').innerHTML='';
    let r=null;try{const b=await decodeUrl(url);await wait(30);if(!live(my)||clip[n]!==url)return;r=measureWord(b.getChannelData(0),b.sampleRate)}catch(e){}
    if(!live(my)||clip[n]!==url)return;
-   if(r&&(g.k==='p'?r.vot===null:g.k==='v'?!(r.F1&&r.F2):r.dur<50))r=null;
-   m[n]=r;$('st'+n).textContent=r?'':'I couldn\'t measure that one. Say it again, a little louder.';$('st'+n).className='small fb'+(r?'':' no');
+   if(r&&(g.k==='p'?r.vot===null:g.k==='v'?!(r.F1&&r.F2)||r.sp>.14:r.dur<50))r=null;
+   m[n]=r;$('st'+n).textContent=r?'':'I couldn\'t measure that one. Say it again, clearly and a little louder.';$('st'+n).className='small fb'+(r?'':' no');
    if(m[0]&&m[1])show();else if(r)$('st'+n).textContent='Got it. Now say '+x[1-n]+'.';
   },5000))});
  function show(){
   $('st0').textContent=$('st1').textContent='';
   const v=g.k==='p'?labPuff(x,m):g.k==='l'?labLen(x,m):labVowel(x,m);
-  S.lab=S.lab||{};if(v.ok&&!S.lab[LABK(x)])S.lab[LABK(x)]=dayStr();save();logDay('b');
-  $('res').innerHTML=`<div class="card"><p class="fb ${v.ok?'ok':v.bad?'no':''}" style="margin:0 0 10px;min-height:0;font-size:18px">${esc(v.head)}</p>${v.pic}<p style="margin:12px 0 0">${esc(v.text)}</p>${v.tip?`<p class="small" style="margin:8px 0 0"><b>Try this:</b> ${esc(v.tip)}</p>`:''}</div>`;
+  const k=LABK(x),was=(S.labv||{})[k],q=labKeep(k,v.ok);
+  S.lab=S.lab||{};if(v.ok&&!S.lab[k])S.lab[k]=dayStr();S.labv=S.labv||{};S.labv[k]=[dayStr(),v.val];save();logDay('b');
+  const num=n=>g.k==='p'?n+' ms of puff in '+x[0]:g.k==='l'?x[1]+' '+n.toFixed(1)+' times as long':Math.round(Math.max(0,Math.min(1.5,n))*100)+'% of the American difference';
+  $('res').innerHTML=`<div class="card"><p class="fb ${v.ok?'ok':v.bad?'no':''}" style="margin:0 0 10px;min-height:0;font-size:18px">${esc(v.head)}</p>${v.pic}<p style="margin:12px 0 0">${esc(v.text)}</p>${v.tip?`<p class="small" style="margin:8px 0 0"><b>Try this:</b> ${esc(v.tip)}</p>`:''}
+   ${was?`<p class="small" style="margin:10px 0 0"><b>${was[0]===dayStr()?'Last try':'Last time'}:</b> ${esc(num(was[1]))}. <b>Now:</b> ${esc(num(v.val))}.</p>`:''}
+   <button class="ghost" id="cmp" style="width:100%;margin-top:12px">▶ Model, then me</button>
+   ${q?`<p class="mute small" id="lq" style="margin:10px 0 0">It comes back on Today ${q.due<=labDay(1)?'tomorrow':'in a few days'}${v.ok?', to make sure it sticks':''}. <a href="#" id="nq">Don't bring it back</a></p>`:''}</div>`;
+  $('cmp').onclick=async()=>{const sc=$('cmp');for(const n of [0,1]){await playWord(x[n],KO[x[n]]?{kv:kv(x[n])}:null,{human:false});if(!live(my)||!sc.isConnected)return;await wait(200);await playMine(clip[n]);if(!live(my)||!sc.isConnected)return;await wait(350)}};
+  if(q)$('nq').onclick=e=>{e.preventDefault();delete S.labq[k];save();$('lq').textContent='OK, it won\'t come back.'};
   $('res').scrollIntoView({behavior:'smooth',block:'nearest'});
  }
 }
@@ -1273,18 +1292,18 @@ function labPuff(x,m){
  const p=m[0].vot,b=m[1].vot;
  const pic=labBar(x[0],p,90,p+' ms','var(--acc)')+labBar(x[1],b,90,b+' ms','var(--acc)')+labBar('US '+x[0],60,90,'about 60','var(--mute)')+'<p class="mute small" style="margin:6px 0 0">Time between the lips opening and the voice starting.</p>';
  const tip='Hold a thin strip of paper in front of your lips. Whisper '+x[0]+' first, then add your voice only on the vowel. The paper should jump on '+x[0]+' and stay still on '+x[1]+'.';
- if(p<20)return {bad:1,pic,head:'Hardly any puff in '+x[0],text:'Your voice starts almost as soon as the lips open, so it is easy to hear '+x[1]+' instead.',tip};
- if(b>=25&&b>p*.5)return {bad:1,pic,head:'Both words have a puff',text:x[1]+' should start without air: the voice begins as the lips open.',tip:'Hum with your lips closed, mmm, then open straight into '+x[1]+'.'};
- if(p<35)return {pic,head:'A small puff. Give it more air',text:'There is a difference, but '+x[0]+' could still be heard as '+x[1]+' in a noisy room.',tip};
- return {ok:1,pic,head:'Clear: a good puff on the P',text:'The air comes first and the voice follows, and '+x[1]+' has much less of it.'};
+ if(p<20)return {bad:1,val:p,pic,head:'Hardly any puff in '+x[0],text:'Your voice starts almost as soon as the lips open, so it is easy to hear '+x[1]+' instead.',tip};
+ if(b>=25&&b>p*.5)return {bad:1,val:p,pic,head:'Both words have a puff',text:x[1]+' should start without air: the voice begins as the lips open.',tip:'Hum with your lips closed, mmm, then open straight into '+x[1]+'.'};
+ if(p<35)return {val:p,pic,head:'A small puff. Give it more air',text:'There is a difference, but '+x[0]+' could still be heard as '+x[1]+' in a noisy room.',tip};
+ return {ok:1,val:p,pic,head:'Clear: a good puff on the P',text:'The air comes first and the voice follows, and '+x[1]+' has much less of it.'};
 }
 function labLen(x,m){
  const a=m[0].dur,b=m[1].dur,r=b/a,mx=Math.max(a,b,300);
  const pic=labBar(x[0],a,mx,a+' ms','var(--acc)')+labBar(x[1],b,mx,b+' ms','var(--acc)')+`<p class="mute small" style="margin:6px 0 0">Your vowel in ${esc(x[1])} was ${r.toFixed(1)} times as long. The American voices in this app: about ${x[2].toFixed(1)} times.</p>`;
  const tip='Stretch only the vowel of '+x[1]+', and let the last sound be light. Keep '+x[0]+' short and cut it off.';
- if(r<.95)return {bad:1,pic,head:'The wrong word is longer',text:x[1]+' needs the longer vowel. Check that you said both words at the same speed.',tip};
- if(r<1+(x[2]-1)*.5)return {pic,head:'Nearly the same length',text:'Without a longer vowel, '+x[1]+' can be heard as '+x[0]+'.',tip};
- return {ok:1,pic,head:'Clear: '+x[1]+' is longer',text:'Americans often notice this length more than the last sound itself.'};
+ if(r<.95)return {bad:1,val:r,pic,head:'The wrong word is longer',text:x[1]+' needs the longer vowel. Check that you said both words at the same speed.',tip};
+ if(r<1+(x[2]-1)*.5)return {val:r,pic,head:'Nearly the same length',text:'Without a longer vowel, '+x[1]+' can be heard as '+x[0]+'.',tip};
+ return {ok:1,val:r,pic,head:'Clear: '+x[1]+' is longer',text:'Americans often notice this length more than the last sound itself.'};
 }
 /* map: both pairs share one centre, so only the direction and the size of the move are compared */
 function labVowel(x,m){
@@ -1295,10 +1314,10 @@ function labVowel(x,m){
  const pic=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Your two vowels next to the American pair" style="display:block;border:1px solid var(--line);border-radius:12px"><g fill="var(--mute)" font-size="11"><text x="${W/2}" y="14" text-anchor="middle">mouth more closed</text><text x="${W/2}" y="${H-6}" text-anchor="middle">jaw more open</text><text transform="translate(12 ${H/2}) rotate(-90)" text-anchor="middle">tongue forward</text><text transform="translate(${W-8} ${H/2}) rotate(-90)" text-anchor="middle">tongue back</text></g>${pair(ref,'var(--mute)',0)}${pair(d,'var(--acc)',1)}</svg>
  <p class="mute small" style="margin:6px 0 0">○ ${esc(x[0])} &nbsp; ● ${esc(x[1])} &nbsp; Orange: you. Gray dashes: American voices.</p>`;
  const tip=LABTIP[x[0]];
- if(s<-.6)return {bad:1,pic,head:'They went the other way',text:'Your '+x[0]+' sounded more like '+x[1]+', and the other way round. Listen to both models once more.',tip};
- if(s<.25)return {bad:1,pic,head:'Almost the same vowel',text:'I can\'t measure a real difference, so a listener may not know which word you said.',tip};
- if(s<.42)return {pic,head:'A small difference',text:'You are moving the right way. Make the move bigger.',tip};
- return {ok:1,pic,head:'Clear: two different vowels',text:s>1.8?'The move is even bigger than in the American voices, which is fine for practice.':'The move is about as big as in the American voices.'};
+ if(s<-.6)return {bad:1,val:s,pic,head:'They went the other way',text:'Your '+x[0]+' sounded more like '+x[1]+', and the other way round. Listen to both models once more.',tip};
+ if(s<.25)return {bad:1,val:s,pic,head:'Almost the same vowel',text:'I can\'t measure a real difference, so a listener may not know which word you said.',tip};
+ if(s<.42)return {val:s,pic,head:'A small difference',text:'You are moving the right way. Make the move bigger.',tip};
+ return {ok:1,val:s,pic,head:'Clear: two different vowels',text:s>1.8?'The move is even bigger than in the American voices, which is fine for practice.':'The move is about as big as in the American voices.'};
 }
 
 /* ---------- My words: practise any word or sentence ---------- */
@@ -1374,6 +1393,7 @@ function tabToday(T){
  const L=(S.log||{})[dayStr()]||{},due0=revDue().length;
  const plan=[[due0?'Review · '+due0+' due':(L.r?'Review':'Review · nothing due'),!!L.r||!due0,()=>reviewStart(),!due0],[L.s?'Session'+(L.s>1?'s · '+L.s:'')+' done today. One more: '+nu.u.title:'Session: '+nu.u.title,!!L.s,()=>nu.u.kind==='test'?testStart():ruleCard(nu.u)],['Ear challenge · 20 sounds'+(S.best?' · best '+S.best:''),L.c!==undefined,challengeStart]];
  const hn=hardList().length;if(hn)plan.splice(2,0,['Say again · '+hn+(hn===1?' word':' words')+' you rated Close or Off',!!L.h,hardStart]);
+ const ln=labDue().length;if(ln)plan.splice(2,0,['Measure again · '+ln+(ln===1?' pair':' pairs')+' from the Sound lab',false,labAgain]);
  plan.forEach(([t,ok,f,off])=>{const b=document.createElement('button');b.className='planrow'+(ok?' ok':'');b.innerHTML=`<span class="ck">${ok?'✓':'○'}</span><span>${esc(t)}</span>`;if(off)b.disabled=true;else b.onclick=f;$('pl').append(b)});
  const mz=$('ms'),have=S.ms||[];MILESTONES.forEach(([n])=>{const r=document.createElement('div');r.className='small';r.style.margin='4px 0';r.innerHTML=(have.includes(n)?'<b style="color:var(--ok)">✓</b> ':'<span class="mute">○</span> ')+'<span class="'+(have.includes(n)?'':'mute')+'">'+esc(n)+'</span>';mz.append(r)});
  $('tip').innerHTML=`<p class="small" style="margin:0"><b>💡 Tip of the day</b><br>${esc(tipToday())}</p>`;
@@ -1410,10 +1430,11 @@ function soundCard(i,back){
  <div class="card" style="text-align:center"><div class="big" style="font-size:64px;margin:0">/${esc(s.s)}/</div><p style="font-size:20px;margin:0">as in <b>${esc(s.k)}</b></p></div>
  <div class="card"><p style="margin:0 0 8px"><b>How to make it</b></p><p style="margin:0 0 10px" class="mute">${esc(s.how)}</p>${GUIDE[s.s]?guideHtml(s):''}${s.ar?`<div class="ar" style="margin-top:10px">${s.ar}</div>`:''}</div>
  <div class="card"><p style="margin:0 0 8px"><b>Examples</b> <span class="mute small">(tap to hear)</span></p><div class="row" id="ex"></div></div>
+ ${LABS[s.s]?'<button class="ghost" id="lab" style="width:100%;margin-bottom:10px">🔬 Measure yours in the Sound lab</button>':''}
  ${u?'<button class="pri" id="pu" style="width:100%"></button>':''}
  <p class="small" style="text-align:center">${yglish(s.ex[0])}</p><p class="small" style="text-align:center"><a href="https://www.youtube.com/@rachelsenglish/search?query=${encodeURIComponent(u&&RQ[u.id]?RQ[u.id]:s.k+' sound')}" target="_blank" rel="noopener">Rachel's English: videos on this sound</a></p>
  <div class="row"><button class="ghost" id="pv" ${i?'':'disabled'}>‹ Previous</button><button class="ghost" id="nx" ${i<SOUNDS.length-1?'':'disabled'}>Next ›</button></div>`);
- $('q').onclick=()=>back?ruleCard(back):home('sounds');
+ $('q').onclick=()=>back?ruleCard(back):home('sounds');if($('lab'))$('lab').onclick=()=>labPair(...LABS[s.s],()=>soundCard(i,back));
  s.ex.forEach(w=>{const b=document.createElement('button');b.textContent='▶ '+w;b.onclick=()=>playWord(w,null,{human:false});$('ex').append(b)});
  if(u){$('pu').textContent=back?'Back to '+u.title:'Practise it: '+u.title;$('pu').onclick=()=>ruleCard(u)}
  $('pv').onclick=()=>soundCard(i-1,back);$('nx').onclick=()=>soundCard(i+1,back);
@@ -1709,7 +1730,7 @@ function done(u,res){
  S.units[u.id]=st;save();logDay('s');
  revUpdate(res.lc.log.map(x=>({key:revKey(u,x.it),right:x.right})));
  const missed=res.lc.log.filter(x=>!x.right).map(x=>x.target),again=[...new Set(res.self.filter(x=>x.k!=='good').map(x=>x.w))];
- const pct=Math.round(100*res.lc.ok/res.lc.n);
+ const pct=Math.round(100*res.lc.ok/res.lc.n),lb=labFor(u);
  h(`${steps(3)}<h2>Session done</h2>
  <div class="card"><div class="res"><span>Hear (listening)</span><b>${res.lc.ok}/${res.lc.n}</b></div><div class="bar" style="margin:6px 0 12px"><span style="width:${pct}%"></span></div>
  ${srHits!==null?`<div class="res"><span>Speech check understood you</span><b>${srHits}/${res.sr.length}</b></div>`:''}
@@ -1717,8 +1738,8 @@ function done(u,res){
  ${missed.length?`<p class="small" style="margin:12px 0 0"><b>Missed when listening</b> <span class="mute">(tap to hear again)</span></p><div class="chips" id="miss"></div>`:''}</div>
  ${again.length?`<p class="small"><b>To say again:</b> ${esc(again.join(' · '))}. <span class="mute">They wait on Today under “Say again”.</span></p>`:''}${missed.length?'<p class="mute small">Missed items go into your Review: they come back tomorrow, then a few days later, until they stick.</p>':''}<div class="banner">Your recordings from this session have been deleted.</div>
  <p class="mute small">Gains from this kind of practice usually show after about 5 weeks of steady use. Short daily sessions are enough.</p>
- <button class="pri" style="width:100%" id="h">Home</button>`);
- $('h').onclick=home;
+ ${lb?`<button class="ghost" style="width:100%;margin-bottom:10px" id="lab">🔬 Now measure yours: ${esc(LAB[lb[0]].p[lb[1]].slice(0,2).join(' / '))}</button>`:''}<button class="pri" style="width:100%" id="h">Home</button>`);
+ $('h').onclick=home;if(lb)$('lab').onclick=()=>labPair(...lb,home);
  const mz=$('miss');if(mz){const seen=new Set();res.lc.log.filter(x=>!x.right).forEach(x=>{if(seen.has(x.target))return;seen.add(x.target);const b=document.createElement('button');b.className='ghost';b.textContent=(x.noaudio?'':'▶ ')+x.target.replace(/^uk:/,'British: ');if(x.noaudio)b.disabled=true;else b.onclick=()=>playWord(x.target,null,{human:false});mz.append(b)})}
 }
 
