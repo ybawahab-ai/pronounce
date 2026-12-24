@@ -1172,6 +1172,135 @@ function fluencyRun(i){
   }catch(e){r.innerHTML='<p class="fb no">Could not measure this recording.</p>'}},90000));
 }
 
+/* ---------- contrast meter: did you really make two different words? ----------
+   Measures one word in the browser (nothing is sent). All comparisons are between two words of the SAME speaker,
+   so voice, sex and phone don't matter: only the difference does. */
+function resample(d,sr,to){const n=Math.floor(d.length*to/sr),o=new Float32Array(n),r=sr/to,w=Math.max(1,r);
+ /* windowed-sinc low-pass, 8 zero crossings each side */
+ for(let i=0;i<n;i++){const c=i*r,a=Math.max(0,Math.ceil(c-8*w)),b=Math.min(d.length-1,Math.floor(c+8*w));let s=0,g=0;
+  for(let k=a;k<=b;k++){const x=(k-c)/w,h=(x?Math.sin(Math.PI*x)/(Math.PI*x):1)*(.5+.5*Math.cos(Math.PI*x/8));s+=d[k]*h;g+=h}o[i]=s/g}
+ return o}
+/* roots of the LPC polynomial (Durand-Kerner) */
+function lpcRoots(a){const n=a.length-1,re=[],im=[];for(let i=0;i<n;i++){re.push(.95*Math.cos(2*Math.PI*i/n+.4));im.push(.95*Math.sin(2*Math.PI*i/n+.4))}
+ for(let it=0;it<60;it++){let mv=0;for(let i=0;i<n;i++){let pr=1,pi=0;for(let k=1;k<=n;k++){const t=pr*re[i]-pi*im[i]+a[k];pi=pr*im[i]+pi*re[i];pr=t}
+   let qr=1,qi=0;for(let j=0;j<n;j++)if(j!==i){const x=re[i]-re[j],y=im[i]-im[j],t=qr*x-qi*y;qi=qr*y+qi*x;qr=t}
+   const m=qr*qr+qi*qi||1e-30,x=(pr*qr+pi*qi)/m,y=(pi*qr-pr*qi)/m;re[i]-=x;im[i]-=y;mv=Math.max(mv,Math.abs(x)+Math.abs(y))}if(mv<1e-7)break}
+ return re.map((x,i)=>[x,im[i]])}
+function formantsAt(x,sr,c){const N=Math.round(sr*.03),s=Math.round(c-N/2);if(s<1||s+N>=x.length)return null;const w=new Float64Array(N);
+ for(let i=0;i<N;i++)w[i]=(x[s+i]-.97*x[s+i-1])*(.54-.46*Math.cos(2*Math.PI*i/(N-1)));
+ const P=10,r=[];for(let k=0;k<=P;k++){let q=0;for(let i=k;i<N;i++)q+=w[i]*w[i-k];r.push(q)}if(!r[0])return null;r[0]*=1.0001;
+ let a=[1],e=r[0];for(let i=1;i<=P;i++){let q=r[i];for(let j=1;j<i;j++)q+=a[j]*r[i-j];const k=-q/e,b=a.slice();for(let j=1;j<i;j++)b[j]=a[j]+k*a[i-j];b[i]=k;a=b;e*=1-k*k}
+ return lpcRoots(a).filter(z=>z[1]>0).map(([x,y])=>({f:Math.atan2(y,x)*sr/2/Math.PI,b:-Math.log(Math.hypot(x,y))*sr/Math.PI})).filter(z=>z.f>180&&z.b<600&&z.f<sr/2-200).sort((p,q)=>p.f-q.f)}
+/* one word: where the voice is, the vowel's length, its formants, and the breath before the voice starts */
+function measureWord(d,sr0){
+ const sr=10000,x=resample(d,sr0,sr),H=50,nf=Math.floor((x.length-400)/H);if(nf<20)return null;
+ const lp=resample(d,sr0,2000),E=[],V=[],F0=[];
+ for(let i=0;i<nf;i++){let e=0;for(let k=0;k<100;k++)e+=x[i*H+150+k]**2;E.push(Math.sqrt(e/100));
+  /* voicing: normalised autocorrelation of the low band */
+  const s=i*10,M=60;let best=0,bl=0;if(s+M+30<lp.length)for(let l=6;l<=28;l++){let ab=0,aa=0,bb=0;for(let k=0;k<M;k++){const p=lp[s+k],q=lp[s+k+l];ab+=p*q;aa+=p*p;bb+=q*q}const c=ab/Math.sqrt(aa*bb+1e-12);if(c>best){best=c;bl=l}}
+  V.push(best);F0.push(bl?2000/bl:0)}
+ const pk=Math.max(...E),floor=E.slice().sort((a,b)=>a-b)[Math.floor(nf*.1)];if(pk<.004||pk<floor*4)return null;
+ /* the vowel: longest stretch that is voiced and loud */
+ let bs=0,be=0;for(let i=0;i<nf;){if(E[i]>pk*.2&&V[i]>.6){let j=i;while(j<nf&&E[j]>pk*.16&&V[j]>.5)j++;if(j-i>be-bs){bs=i;be=j}i=j}else i++}
+ if(be-bs<8)return null;
+ const at=i=>i*H+200,F=[];for(let i=Math.round(bs+(be-bs)*.25);i<bs+(be-bs)*.65;i++){const f=formantsAt(x,sr,at(i));if(f&&f.length>=2)F.push(f)}
+ const md=a=>{a=a.slice().sort((p,q)=>p-q);return a[a.length>>1]};
+ /* F1 and F2 melted into one peak (open vowels of high voices): the next peak is really F3 */
+ F.forEach(f=>{if(f[0].f>560&&f[1].f>2850)f.splice(0,1,{f:f[0].f*.88},{f:f[0].f*1.3})});
+ const out={dur:(be-bs)*5,F1:F.length?md(F.map(f=>f[0].f)):0,F2:F.length?md(F.map(f=>f[1].f)):0};
+ out.F3=md(F.map(f=>f[2]?f[2].f:NaN).filter(v=>v)||[0]);
+ /* puff: from the burst (sound above 2 kHz jumps up) to the voice (the band under 400 Hz reaches vowel strength and stays) */
+ {const n=Math.round(sr0/500),c=Math.floor((bs*H+150)/sr*500),up=[];let y1=0,x1=0,z1=0,w1=0;const rc=1/(4000*Math.PI),al=rc/(rc+1/sr0);let e=0,k=0;
+  for(let i=0;i<d.length;i++){y1=al*(y1+d[i]-x1);x1=d[i];z1=al*(z1+y1-w1);w1=y1;e+=z1*z1;if(++k===n){up.push(Math.sqrt(e/n));e=k=0}}
+  const l8=resample(d,sr0,800),lo=[];for(let i=0;i<up.length;i++){let q=0,m=0;const m0=Math.round(i*1.6);for(let j=m0-4;j<=m0+4;j++)if(l8[j]!==undefined){q+=l8[j]**2;m++}lo.push(m?Math.sqrt(q/m):0)}
+  const v=[c+20,c+70],A=md(up.slice(...v)),B=md(lo.slice(...v)),nh=md(up.slice(0,80)),mean=(z,i,m)=>z.slice(i,i+m).reduce((p,q)=>p+q,0)/m;
+  let i=Math.max(0,c-80);while(i<c+25&&!(up[i]>Math.max(5*nh,.25*A)&&mean(up,i,10)>Math.max(4*nh,.2*A)))i++;
+  let j=i;while(j<c+80&&mean(lo,j,10)<.6*B)j++;
+  out.vot=i>=c+25||j>=c+80?null:(j-i)*2;out.on=i/500;out.vs=j/500}
+ return out}
+
+/* The pairs. Only pairs that passed a check with American voices whose words were known (noise added, and the same word said twice
+   had to come out as "no difference") are here; cup/cop, hat/hot, pen/pan, sit/seat, ice/eyes and full/fool did not pass. ref: the usual American difference
+   (vowels: log ratio of F1 and F2 from the first word to the second; length: how many times longer the second vowel is). */
+const LAB=[
+ {k:'p',t:'P or B: the puff',d:'Is there a puff of air after your P?',c:'#0b86a8',ic:'P',p:[['pie','buy'],['pig','big'],['pan','ban'],['park','bark']]},
+ {k:'v',t:'Two vowels, or one?',d:'See how far apart your two vowels are',c:'#7c4ddb',ic:'ɪ',p:[['ship','sheep',[-.24,.24]],['fill','feel',[-.49,.47]],['live','leave',[-.30,.24]],['bit','bet',[.30,-.07]],['bed','bad',[.14,-.01]]]},
+ {k:'l',t:'Long vowel before a voiced ending',d:'What tells cab from cap is mostly the vowel\'s length',c:'#d9480f',ic:'↔',p:[['cap','cab',1.6],['leaf','leave',1.3],['safe','save',1.3],['price','prize',1.2]]}];
+const LABTIP={ship:'For ship, relax: tongue a little lower, lips neutral. For sheep, spread the lips and push the tongue up and forward.',fill:'For fill, relax and drop the tongue a little. For feel, spread the lips and lift the tongue high and forward.',live:'For live, relax and drop the tongue a little. For leave, spread the lips and lift the tongue high and forward.',bit:'Keep the tongue forward for both. For bet, open the jaw a little more. In Arabic both can sound like كسرة, so make the jaw do the work.',bed:'For bed, the jaw opens only a little. For bad, drop it much more and keep the tongue forward.'};
+const LABK=x=>x[0]+'/'+x[1];
+/* a pair is remembered only as "clear" or not, with the day; never the recording */
+function labHome(){
+ const got=S.lab||{};
+ h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">Sound lab</span></div><h2>Sound lab</h2>
+ <p class="mute">Say two words that differ by one sound. The phone measures your voice and shows whether you made two different words. Your recordings are never sent or saved.</p><div id="lb"></div>
+ <p class="mute small">It compares your two words with each other, so a deep or high voice makes no difference. A quiet room helps. It is a guide, not a judge: one odd result means nothing, so try again.</p>`);
+ quit();
+ LAB.forEach((g,gi)=>{const d=document.createElement('div');d.className='card';d.innerHTML=`<div style="display:flex;gap:12px;align-items:center;--mc:${g.c}"><span class="uic">${g.ic}</span><span><b>${esc(g.t)}</b><span class="mute small" style="display:block">${esc(g.d)}</span></span></div><div class="chips" style="margin-top:12px"></div>`;
+  g.p.forEach((x,i)=>{const b=document.createElement('button');b.className='ghost';b.textContent=(got[LABK(x)]?'✓ ':'')+x[0]+' / '+x[1];b.onclick=()=>labPair(gi,i);d.querySelector('.chips').append(b)});$('lb').append(d)});
+}
+/* the first lab pair that a unit also practises; back returns to that unit */
+const labFor=u=>{const w=new Set((u.pairs||[]).map(p=>p.slice().sort().join('/')));for(let g=0;g<LAB.length;g++){const i=LAB[g].p.findIndex(x=>w.has([x[0],x[1]].sort().join('/')));if(i>=0)return [g,i]}return null};
+function labPair(gi,i,back){
+ const g=LAB[gi],x=g.p[i],clip=[null,null],m=[null,null];
+ const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">Sound lab · ${i+1} of ${g.p.length}</span></div>
+ <h2 style="margin-bottom:4px">${esc(x[0])} / ${esc(x[1])}</h2><p class="mute" style="margin-top:0">${g.k==='p'?'Hold the phone a hand\'s width from your mouth, a little to the side. Say each word once.':g.k==='l'?'Say each word once, both at the same speed.':'Say each word once, clearly, in your normal voice.'}</p>
+ ${[0,1].map(n=>`<div class="card"><div class="top" style="margin:0 0 10px"><b style="font-size:24px">${esc(x[n])}</b><span class="row" style="flex:0 0 auto"><button class="ghost" id="md${n}" style="padding-left:12px;padding-right:12px">▶ Model</button><button class="ghost" id="me${n}" style="padding-left:12px;padding-right:12px" disabled>▶ Me</button></span></div><div id="mc${n}"></div><p class="small fb" id="st${n}" style="min-height:0;margin:0"></p></div>`).join('')}
+ <div id="res" aria-live="polite"></div>
+ <div class="row"><button class="ghost" id="pv">‹ All pairs</button><button class="ghost" id="nx">${i<g.p.length-1?'Next pair ›':'Finish ›'}</button></div>`);
+ $('q').onclick=()=>back?back():labHome();$('pv').onclick=labHome;$('nx').onclick=()=>i<g.p.length-1?labPair(gi,i+1,back):labHome();
+ /* some model voices have hardly any puff, so P words use the ones that clearly do */
+ const kv=w=>{const ok=koVoices(w),good=g.k==='p'?ok.filter(v=>['af_heart','af_bella','am_michael'].includes(v)):ok;return pick(good.length?good:ok)};
+ [0,1].forEach(n=>{
+  $('md'+n).onclick=async()=>{await KO_READY;if(live(my))playWord(x[n],KO[x[n]]?{kv:kv(x[n])}:null,{human:false})};
+  $('me'+n).onclick=()=>playMine(clip[n]);
+  $('mc'+n).append(micButton('Say '+x[n],async url=>{if(!live(my))return;clip[n]=url;m[n]=null;$('me'+n).disabled=false;$('st'+n).textContent='Measuring…';$('st'+n).className='small fb';$('res').innerHTML='';
+   let r=null;try{const b=await decodeUrl(url);await wait(30);if(!live(my)||clip[n]!==url)return;r=measureWord(b.getChannelData(0),b.sampleRate)}catch(e){}
+   if(!live(my)||clip[n]!==url)return;
+   if(r&&(g.k==='p'?r.vot===null:g.k==='v'?!(r.F1&&r.F2):r.dur<50))r=null;
+   m[n]=r;$('st'+n).textContent=r?'':'I couldn\'t measure that one. Say it again, a little louder.';$('st'+n).className='small fb'+(r?'':' no');
+   if(m[0]&&m[1])show();else if(r)$('st'+n).textContent='Got it. Now say '+x[1-n]+'.';
+  },5000))});
+ function show(){
+  $('st0').textContent=$('st1').textContent='';
+  const v=g.k==='p'?labPuff(x,m):g.k==='l'?labLen(x,m):labVowel(x,m);
+  S.lab=S.lab||{};if(v.ok&&!S.lab[LABK(x)])S.lab[LABK(x)]=dayStr();save();logDay('b');
+  $('res').innerHTML=`<div class="card"><p class="fb ${v.ok?'ok':v.bad?'no':''}" style="margin:0 0 10px;min-height:0;font-size:18px">${esc(v.head)}</p>${v.pic}<p style="margin:12px 0 0">${esc(v.text)}</p>${v.tip?`<p class="small" style="margin:8px 0 0"><b>Try this:</b> ${esc(v.tip)}</p>`:''}</div>`;
+  $('res').scrollIntoView({behavior:'smooth',block:'nearest'});
+ }
+}
+const labBar=(l,val,max,txt,col)=>`<div style="display:grid;grid-template-columns:84px 1fr 62px;gap:8px;align-items:center;margin:6px 0" class="small"><span>${esc(l)}</span><span style="height:14px;border-radius:7px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;border-radius:7px;width:${Math.round(Math.max(0,Math.min(1,val/max))*100)}%;background:${col}"></i></span><b style="text-align:right">${esc(txt)}</b></div>`;
+function labPuff(x,m){
+ const p=m[0].vot,b=m[1].vot;
+ const pic=labBar(x[0],p,90,p+' ms','var(--acc)')+labBar(x[1],b,90,b+' ms','var(--acc)')+labBar('US '+x[0],60,90,'about 60','var(--mute)')+'<p class="mute small" style="margin:6px 0 0">Time between the lips opening and the voice starting.</p>';
+ const tip='Hold a thin strip of paper in front of your lips. Whisper '+x[0]+' first, then add your voice only on the vowel. The paper should jump on '+x[0]+' and stay still on '+x[1]+'.';
+ if(p<20)return {bad:1,pic,head:'Hardly any puff in '+x[0],text:'Your voice starts almost as soon as the lips open, so it is easy to hear '+x[1]+' instead.',tip};
+ if(b>=25&&b>p*.5)return {bad:1,pic,head:'Both words have a puff',text:x[1]+' should start without air: the voice begins as the lips open.',tip:'Hum with your lips closed, mmm, then open straight into '+x[1]+'.'};
+ if(p<35)return {pic,head:'A small puff. Give it more air',text:'There is a difference, but '+x[0]+' could still be heard as '+x[1]+' in a noisy room.',tip};
+ return {ok:1,pic,head:'Clear: a good puff on the P',text:'The air comes first and the voice follows, and '+x[1]+' has much less of it.'};
+}
+function labLen(x,m){
+ const a=m[0].dur,b=m[1].dur,r=b/a,mx=Math.max(a,b,300);
+ const pic=labBar(x[0],a,mx,a+' ms','var(--acc)')+labBar(x[1],b,mx,b+' ms','var(--acc)')+`<p class="mute small" style="margin:6px 0 0">Your vowel in ${esc(x[1])} was ${r.toFixed(1)} times as long. The American voices in this app: about ${x[2].toFixed(1)} times.</p>`;
+ const tip='Stretch only the vowel of '+x[1]+', and let the last sound be light. Keep '+x[0]+' short and cut it off.';
+ if(r<.95)return {bad:1,pic,head:'The wrong word is longer',text:x[1]+' needs the longer vowel. Check that you said both words at the same speed.',tip};
+ if(r<1+(x[2]-1)*.5)return {pic,head:'Nearly the same length',text:'Without a longer vowel, '+x[1]+' can be heard as '+x[0]+'.',tip};
+ return {ok:1,pic,head:'Clear: '+x[1]+' is longer',text:'Americans often notice this length more than the last sound itself.'};
+}
+/* map: both pairs share one centre, so only the direction and the size of the move are compared */
+function labVowel(x,m){
+ const ref=x[2],d=[Math.log(m[1].F1/m[0].F1),Math.log(m[1].F2/m[0].F2)],s=(d[0]*ref[0]+d[1]*ref[1])/(ref[0]**2+ref[1]**2);
+ const W=300,H=190,sc=Math.min(150,95/Math.max(Math.abs(ref[0]),Math.abs(ref[1]))),cl=(v,l)=>Math.max(-l,Math.min(l,v));
+ const pt=(q,k)=>[W/2-cl(q[1]*sc*k/2*1.3,112),H/2+cl(q[0]*sc*k/2*1.3,64)];
+ const pair=(q,col,fill,lab)=>{const A=pt(q,-1),B=pt(q,1);return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${col}" stroke-width="${fill?3:2}" ${fill?'':'stroke-dasharray="5 5"'}/><circle cx="${A[0]}" cy="${A[1]}" r="8" fill="${fill?'var(--card)':'none'}" stroke="${col}" stroke-width="3"/><circle cx="${B[0]}" cy="${B[1]}" r="8" fill="${col}"/>`};
+ const pic=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Your two vowels next to the American pair" style="display:block;border:1px solid var(--line);border-radius:12px"><g fill="var(--mute)" font-size="11"><text x="${W/2}" y="14" text-anchor="middle">mouth more closed</text><text x="${W/2}" y="${H-6}" text-anchor="middle">jaw more open</text><text transform="translate(12 ${H/2}) rotate(-90)" text-anchor="middle">tongue forward</text><text transform="translate(${W-8} ${H/2}) rotate(-90)" text-anchor="middle">tongue back</text></g>${pair(ref,'var(--mute)',0)}${pair(d,'var(--acc)',1)}</svg>
+ <p class="mute small" style="margin:6px 0 0">○ ${esc(x[0])} &nbsp; ● ${esc(x[1])} &nbsp; Orange: you. Gray dashes: American voices.</p>`;
+ const tip=LABTIP[x[0]];
+ if(s<-.6)return {bad:1,pic,head:'They went the other way',text:'Your '+x[0]+' sounded more like '+x[1]+', and the other way round. Listen to both models once more.',tip};
+ if(s<.25)return {bad:1,pic,head:'Almost the same vowel',text:'I can\'t measure a real difference, so a listener may not know which word you said.',tip};
+ if(s<.42)return {pic,head:'A small difference',text:'You are moving the right way. Make the move bigger.',tip};
+ return {ok:1,pic,head:'Clear: two different vowels',text:s>1.8?'The move is even bigger than in the American voices, which is fine for practice.':'The move is about as big as in the American voices.'};
+}
+
 /* ---------- My words: practise any word or sentence ---------- */
 function myWords(sel){
  S.my=S.my||[];
@@ -1253,6 +1382,7 @@ function tabToday(T){
  tile('tools','↻','Review',due?due+' due now':'Sounds you missed come back here',reviewStart,due?'acc':'ghost').disabled=!due;
  tile('tools','✎','Listen & write','Train your ear for fast speech',()=>lwStart());
  tile('tools','⏱','Fluency check','Read a passage: speed and pauses',fluencyHome);
+ tile('tools','🔬','Sound lab','Measure your P, vowels and length',labHome);
  tile('tools','☆','My words','Practise any word you choose',()=>myWords());
  tile('fun','😄','Fun corner','Tongue twisters and sound jokes',funHome);
  tile('fun','👂','Ear challenge',S.best?'Your best: '+S.best+' of 20':'20 quick sounds, beat your best',challengeStart);
@@ -1462,10 +1592,12 @@ function ruleCard(u){
  <div class="card"><ol class="rule">${u.rule.map(r=>`<li>${r}</li>`).join('')}</ol></div>
  <div class="artip"><div class="artl">للمتحدث العربي</div><div class="ar">${u.ar}</div></div>
  ${SOUNDS.some(x=>x.u===u.id&&hasGuide(x))?`<div class="card small"><b>How to make it, step by step</b><div class="chips" id="gd" style="margin-top:8px"></div></div>`:''}
+ ${labFor(u)?`<button class="ghost" id="lab" style="width:100%;margin-bottom:12px">🔬 Measure yours in the Sound lab</button>`:''}
  ${u.videos.length||RQ[u.id]?`<div class="card small"><b>Watch (optional)</b><div class="vchips">${u.videos.map(vlink).concat(RQ[u.id]?[rlink(u)]:[]).join('')}</div></div>`:''}${u.src?`<p class="mute small">${esc(u.src)}</p>`:''}
  <div class="row"><button class="ghost" id="wu">1-min warm-up</button><button class="pri" id="go">Start · Hear</button></div>`);
  quit();
  if($('gd'))SOUNDS.forEach((x,j)=>{if(x.u!==u.id||!hasGuide(x))return;const b=document.createElement('button');b.className='ghost';b.textContent='/'+x.s+'/ '+x.k;b.onclick=()=>soundCard(j,u);$('gd').append(b)});
+ if($('lab'))$('lab').onclick=()=>labPair(...labFor(u),()=>ruleCard(u));
  $('wu').onclick=()=>warmUp(u);
  $('go').onclick=()=>{flushCur();hearStep(u)};
 }
