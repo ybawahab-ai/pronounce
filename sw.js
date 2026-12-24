@@ -1,5 +1,5 @@
 /* Pronounce service worker: the app opens offline; audio files are kept once played (or all at once from Settings). */
-const APP="pronounce-app-v11",AUDIO='pronounce-audio-v1';
+const APP="pronounce-app-v12",AUDIO='pronounce-audio-v1';
 const CORE=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','audio/index.json','fonts/figtree-latin.woff2','fonts/naskh-arabic.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(APP).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('pronounce-app-')&&k!==APP).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

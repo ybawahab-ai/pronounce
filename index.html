@@ -765,7 +765,7 @@ async function startRec(onDone,maxMs=12000,onCancel){
 }
 function micButton(label,onClip,max){
  const b=document.createElement('button');b.className='mic';b.textContent='● '+label;
- b.onclick=async()=>{if(recState){const r=recState.rec;if(b.dataset.stopping)return;b.dataset.stopping=1;b.textContent='■ Stopping…';setTimeout(()=>{delete b.dataset.stopping;r.state!=='inactive'&&r.stop()},350);return}if(await startRec(url=>{b.classList.remove('on');b.textContent='● Record again';onClip(url)},max,()=>{b.classList.remove('on');b.textContent='● '+label})){b.classList.add('on');b.textContent='■ Stop'}};
+ b.onclick=async()=>{if(recState){const r=recState.rec;/* another button's recording is running */if(b.dataset.stopping||(!b.classList.contains('on')&&document.querySelector('.mic.on')))return;b.dataset.stopping=1;b.textContent='■ Stopping…';setTimeout(()=>{delete b.dataset.stopping;r.state!=='inactive'&&r.stop()},350);return}if(await startRec(url=>{b.classList.remove('on');b.textContent='● Record again';onClip(url)},max,()=>{b.classList.remove('on');b.textContent='● '+label})){b.classList.add('on');b.textContent='■ Stop'}};
  return b;
 }
 /* play your own clip louder if it was recorded quietly (peak raised toward the model's level, at most 6x); falls back to plain playback */
@@ -1260,11 +1260,13 @@ function labPair(gi,i,back,run){
  <div id="res" aria-live="polite"></div>
  <div class="row"><button class="ghost" id="pv">‹ All pairs</button><button class="ghost" id="nx">${(run?nextRun:i<g.p.length-1)?'Next pair ›':'Finish ›'}</button></div>`);
  $('q').onclick=()=>back?back():labHome();$('pv').onclick=labHome;$('nx').onclick=()=>run?(nextRun?labPair(...nextRun,back,run):home()):i<g.p.length-1?labPair(gi,i+1,back):labHome();
+ /* nothing plays while the microphone is on, or the model's voice would be measured as yours; a new tap ends an older "Model, then me" */
+ let cmpN=0;
  /* some model voices have hardly any puff, so P words use the ones that clearly do */
  const kv=w=>{const ok=koVoices(w),good=g.k==='p'?ok.filter(v=>['af_heart','af_bella','am_michael'].includes(v)):ok;return pick(good.length?good:ok)};
  [0,1].forEach(n=>{
-  $('md'+n).onclick=async()=>{await KO_READY;if(live(my))playWord(x[n],KO[x[n]]?{kv:kv(x[n])}:null,{human:false})};
-  $('me'+n).onclick=()=>playMine(clip[n]);
+  $('md'+n).onclick=async()=>{cmpN++;await KO_READY;if(live(my)&&!recState)playWord(x[n],KO[x[n]]?{kv:kv(x[n])}:null,{human:false})};
+  $('me'+n).onclick=()=>{cmpN++;if(!recState)playMine(clip[n])};
   $('mc'+n).append(micButton('Say '+x[n],async url=>{if(!live(my))return;clip[n]=url;m[n]=null;$('me'+n).disabled=false;$('st'+n).textContent='Measuring…';$('st'+n).className='small fb';$('res').innerHTML='';
    let r=null;try{const b=await decodeUrl(url);await wait(30);if(!live(my)||clip[n]!==url)return;r=measureWord(b.getChannelData(0),b.sampleRate)}catch(e){}
    if(!live(my)||clip[n]!==url)return;
@@ -1282,7 +1284,7 @@ function labPair(gi,i,back,run){
    ${was?`<p class="small" style="margin:10px 0 0"><b>${was[0]===dayStr()?'Last try':'Last time'}:</b> ${esc(num(was[1]))}. <b>Now:</b> ${esc(num(v.val))}.</p>`:''}
    <button class="ghost" id="cmp" style="width:100%;margin-top:12px">▶ Model, then me</button>
    ${q?`<p class="mute small" id="lq" style="margin:10px 0 0">It comes back on Today ${q.due<=labDay(1)?'tomorrow':'in a few days'}${v.ok?', to make sure it sticks':''}. <a href="#" id="nq">Don't bring it back</a></p>`:''}</div>`;
-  $('cmp').onclick=async()=>{const sc=$('cmp');for(const n of [0,1]){await playWord(x[n],KO[x[n]]?{kv:kv(x[n])}:null,{human:false});if(!live(my)||!sc.isConnected)return;await wait(200);await playMine(clip[n]);if(!live(my)||!sc.isConnected)return;await wait(350)}};
+  $('cmp').onclick=async()=>{if(recState)return;const sc=$('cmp'),run1=++cmpN,go=()=>live(my)&&sc.isConnected&&!recState&&!ASKING&&run1===cmpN;for(const n of [0,1]){if(!go())return;await playWord(x[n],KO[x[n]]?{kv:kv(x[n])}:null,{human:false});if(!go())return;await wait(200);if(!go())return;await playMine(clip[n]);if(!go())return;await wait(350)}};
   if(q)$('nq').onclick=e=>{e.preventDefault();delete S.labq[k];save();$('lq').textContent='OK, it won\'t come back.'};
   $('res').scrollIntoView({behavior:'smooth',block:'nearest'});
  }
