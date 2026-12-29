@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pronounce</title>
 <meta name="description" content="Daily American-accent pronunciation practice: listen, record yourself, compare, shadow. Recordings stay in memory and are deleted when you leave.">
-<meta name="theme-color" content="#14213d">
+<meta name="theme-color" media="(prefers-color-scheme:light)" content="#f6f3ec">
+<meta name="theme-color" media="(prefers-color-scheme:dark)" content="#0d1424">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -118,6 +119,26 @@ details.tips{margin-top:12px;border-top:1px dashed var(--line);padding-top:8px}d
 #extra>button{flex:1 1 40%}
 .chips button{min-height:40px;padding:6px 12px;font-size:15px;white-space:normal;text-align:left}
 .tools{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 6px}.tool{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;white-space:normal;min-height:96px;padding:12px 14px;margin:0}.tool .ti{font-size:20px;line-height:1.2}.tool b{font-size:16px}.tool .small{font-weight:400;line-height:1.3}h2.sec{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:20px 2px 8px;font-weight:800}
+/* polish (Dec 29) */
+.ar{font-family:Figtree,"Noto Naskh Arabic",serif}
+.top+h2{margin-top:14px}
+.small .mute,.mute.small,.small.mute{font-size:14px}.card.small .top>b,.card.small>b,.card.small>p:first-child>b,details.card.small>summary{font-size:16px}
+.unit .mute{font-weight:400}.unit b{line-height:1.25}
+.acc .mute{color:inherit;opacity:.85}
+.fb:empty{min-height:0;margin-top:0}
+.tools .tool:last-child:nth-child(odd){grid-column:1/-1;min-height:0}.tool .ti svg{display:block;margin-bottom:4px}
+details.card:not(.mod){padding:0 18px}details.card:not(.mod)[open]{padding-bottom:16px}details.card:not(.mod)>summary{min-height:56px}details.card+details.card{margin-top:10px}
+details.tips summary{min-height:44px;display:flex;align-items:center}details.tips{padding-top:2px}details.tips summary::before{content:'';width:7px;height:7px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 10px 0 2px;transition:transform .15s}details.tips[open] summary::before{transform:rotate(45deg)}details.tips summary::-webkit-details-marker{display:none}
+.sgrid{grid-template-columns:repeat(auto-fill,minmax(62px,1fr))}
+input[type=checkbox]{accent-color:light-dark(#14213d,#fca311)}.toggle input{flex:none}.toggle{min-height:44px}
+.hintb{min-height:44px}.vchips a{min-height:44px;display:inline-flex;align-items:center}
+button[style*="width:100%"]{white-space:normal}
+input:focus-visible,textarea:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:12px}h1:focus,h2:focus{outline:0}
+button:disabled{cursor:default}button:disabled:active{transform:none}
+@media (hover:hover){.unit:hover,.snd:hover,.tool.ghost:not(:disabled):hover,.planrow:not(:disabled):hover{border-color:var(--mute)}.unit:hover{border-left-color:var(--mc,var(--line))}}
+.row.stick{position:sticky;bottom:0;z-index:2;margin:0 -16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 14px)}.wrap:has(.stick){padding-bottom:0}
+#nx button,#rate{scroll-margin-bottom:20px}
+@media (max-width:360px){.row>button{padding-left:6px;padding-right:6px;font-size:15px}.pill{padding:3px 8px;font-size:12px}}
 </style>
 </head>
 <body>
@@ -794,15 +815,24 @@ const words=s=>s.toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(Bool
 function alert0(msg){const d=document.createElement('div');d.className='banner';d.textContent=msg;app.prepend(d);setTimeout(()=>d.remove(),6000)}
 /* the phone's Back button: one history entry is kept while you are away from the Today tab, so Back returns to the app's home instead of closing it */
 let GUARD=!!(history.state&&history.state.g),SKIP=false,ATTOP=false,INTAB=false;
-function h(html,{top=false,tab=false}={}){cancelRec();stopListen();stopAudio();SCREEN++;app.innerHTML=html;scrollTo(0,0);
+let LEFT=null; /* the tab you opened something from: {tab, y, open modules}, so closing it brings you back to the same place */
+function h(html,{top=false,tab=false}={}){cancelRec();stopListen();stopAudio();
+ if(INTAB&&!tab)LEFT={tab:TAB,y:scrollY,mods:[...app.querySelectorAll('details.mod')].map(d=>d.open)};
+ const first=!SCREEN;SCREEN++;app.innerHTML=html;scrollTo(0,0);
+ const q=$('q');if(q)q.setAttribute('aria-label','Close');
+ app.querySelectorAll('.fb').forEach(f=>f.setAttribute('role','status'));
+ /* screen readers start at the new screen's heading */
+ const hd=app.querySelector('h1,h2');if(hd&&!first&&!tab){hd.tabIndex=-1;hd.focus({preventScroll:true})}
  ATTOP=top;INTAB=tab;
  if(top){if(GUARD){GUARD=false;SKIP=true;history.back()}}else if(!GUARD&&!SKIP){GUARD=true;history.pushState({g:1},'')}
  return SCREEN}
+/* the app puts the page back where it was; the browser must not scroll it again after Back */
+if('scrollRestoration' in history)history.scrollRestoration='manual';
 addEventListener('popstate',()=>{
  if(SKIP){SKIP=false;if(!ATTOP){GUARD=true;history.pushState({g:1},'')}return}
  GUARD=false;if(ATTOP)return;INTAB?home('today'):home()});
 function steps(n){return '<div class="steps">'+['Learn','Hear','Say','Use'].map((l,i)=>`<i class="${i<n?'on':i===n?'on cur':''}"><span>${l}</span></i>`).join('')+'</div>'}
-function speedCtl(){const w=document.createElement('div');w.className='speed';[[.75,'Slow'],[1,'Normal']].forEach(([r,l])=>{const b=document.createElement('button');b.textContent=l;if((S.rate||1)===r)b.className='on';b.onclick=()=>{S.rate=r;save();w.querySelectorAll('button').forEach(x=>x.className='');b.className='on'};w.append(b)});return w}
+function speedCtl(){const w=document.createElement('div');w.className='speed';[[.75,'Slow'],[1,'Normal']].forEach(([r,l])=>{const b=document.createElement('button');b.textContent=l;const set=(x,on)=>{x.className=on?'on':'';x.setAttribute('aria-pressed',on)};set(b,(S.rate||1)===r);b.onclick=()=>{S.rate=r;save();w.querySelectorAll('button').forEach(x=>set(x,x===b))};w.append(b)});return w}
 const vlink=([t,id])=>`<a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener">${esc(t)}</a>`;
 const quit=()=>{const q=$('q');if(q)q.onclick=home};
 
@@ -917,8 +947,8 @@ async function lwStart(round={n:0,ok:0,tot:0}){
  const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">Sentence ${round.n+1}</span></div>
  <h2>Listen &amp; write</h2><p class="mute">Play it as often as you like, then type exactly what you hear, small words too. This trains your ear for the quick, reduced words.</p>
  <div class="card"><div class="top" style="margin-bottom:10px"><span class="mute small">Speed</span><span id="sp"></span></div>
- <div class="row"><button class="pri" id="pl">▶ Play</button></div>
- <textarea id="tx" rows="3" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="Type what you hear…" style="width:100%;margin-top:12px;font:inherit;font-size:18px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></textarea>
+ <div class="row"><button class="pri" id="pl">▶︎ Play</button></div>
+ <textarea id="tx" aria-label="What you hear" rows="3" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="Type what you hear…" style="width:100%;margin-top:12px;font:inherit;font-size:18px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></textarea>
  <div class="row" style="margin-top:10px"><button class="acc" id="ck">Check</button></div></div><div id="out"></div>`);
  $('sp').append(speedCtl());quit();
  const play=()=>speak(s,{kv});$('pl').onclick=play;play();
@@ -932,7 +962,7 @@ async function lwStart(round={n:0,ok:0,tot:0}){
   <p style="font-size:21px;font-weight:600;margin:0">${keyW.map((w,i)=>ok[i]?esc(w):`<span style="color:var(--bad);text-decoration:underline">${esc(w)}</span>`).join(' ')}</p></div>
   ${show?`<div class="card" id="mk"><p class="small" style="margin:0 0 6px"><b>Now the strong words.</b> <span class="mute">Play it again and tap the words that sound longer, louder and higher.</span></p><div class="chips" id="ws"></div><div class="row" style="margin-top:10px"><button id="ans">Show answer</button></div><div id="key"></div></div>`:''}
   <div class="card"><p class="small" style="margin:0 0 8px"><b>Imitate it.</b> <span class="mute">Copy the voice exactly: speed, melody, the quick small words. Record, then compare.</span></p><div id="mic"></div>
-  <div class="row" style="margin-top:10px"><button id="mine" disabled>▶ Me</button><button id="ab" disabled>▶ Both</button></div></div>
+  <div class="row" style="margin-top:10px"><button id="mine" disabled>▶︎ Me</button><button id="ab" disabled>▶︎ Both</button></div></div>
   <div class="row"><button class="ghost" id="fin">Finish</button><button class="acc" id="nx">Next sentence</button></div>`;
   if(show){
    const strong=new Set();const sw=show.replace(/\([^)]*\)/g,'').split(/\s+/).filter(x=>/[A-Za-z]/.test(x));
@@ -1051,10 +1081,10 @@ function twister(i){
  <h2>Tongue twister</h2><span class="pill">${esc(w.tag)}</span>
  <div class="card"><p style="font-size:24px;font-weight:700;line-height:1.35;margin:0 0 12px">${esc(w.t)}</p>
  <div class="top" style="margin-bottom:10px"><span class="mute small">Speed</span><span id="sp"></span></div>
- <div class="row"><button class="pri" id="pl">▶ Listen</button><button id="ec">⇄ Echo ×3</button></div><div class="fb" id="ef"></div></div>
+ <div class="row"><button class="pri" id="pl">▶︎ Listen</button><button id="ec">⇄ Echo ×3</button></div><div class="fb" id="ef"></div></div>
  <div class="card"><p class="small" style="margin:0 0 6px"><b>3× challenge.</b> <span class="mute">Say it three times in a row, clearly. Tap Start, then Stop when you finish. Accuracy first, then speed.</span></p>
- <div class="big" id="tm" style="margin:6px 0">${best?best.toFixed(1)+' s':'– s'}</div><p class="mute small" style="text-align:center;margin:0" id="bt">${best?'Your best: '+best.toFixed(1)+' s':'No time yet'}</p>
- <div id="mic" style="margin-top:10px"></div><div class="row" style="margin-top:10px"><button id="mine" disabled>▶ Listen to me</button></div></div>
+ <div class="big" id="tm" style="margin:6px 0">${best?best.toFixed(1)+' s':'0.0 s'}</div><p class="mute small" style="text-align:center;margin:0" id="bt">${best?'Your best: '+best.toFixed(1)+' s':'No time yet'}</p>
+ <div id="mic" style="margin-top:10px"></div><div class="row" style="margin-top:10px"><button id="mine" disabled>▶︎ Listen to me</button></div></div>
  <div class="row"><button class="ghost" id="pv" ${i?'':'disabled'}>‹ Previous</button><button class="ghost" id="nx" ${i<TWISTERS.length-1?'':'disabled'}>Next ›</button></div>
  ${UBY[w.u]?`<p class="small" style="text-align:center"><a href="#" id="un">Practise the sound: ${esc(UBY[w.u].title)}</a></p>`:''}`);
  $('q').onclick=funHome;$('sp').append(speedCtl());
@@ -1076,7 +1106,7 @@ function joke(i){
  <div id="ans" style="margin-top:14px"><button class="acc" id="rv" style="width:100%">Show the answer</button></div></div><div id="why"></div>
  <div class="row"><button class="ghost" id="pv" ${i?'':'disabled'}>‹ Previous</button><button class="ghost" id="nx" ${i<JOKES.length-1?'':'disabled'}>Next ›</button></div>`);
  $('q').onclick=funHome;
- $('rv').onclick=()=>{$('ans').innerHTML=`<p style="font-size:22px;font-weight:800;margin:0;border-left:5px solid var(--acc);padding-left:12px">${esc(j.a)}</p><button class="ghost" id="pa" style="width:100%;margin-top:10px">▶ Hear it</button>`;
+ $('rv').onclick=()=>{$('ans').innerHTML=`<p style="font-size:22px;font-weight:800;margin:0;border-left:5px solid var(--acc);padding-left:12px">${esc(j.a)}</p><button class="ghost" id="pa" style="width:100%;margin-top:10px">▶︎ Hear it</button>`;
   $('pa').onclick=()=>speak(j.a);speak(j.a);
   $('why').innerHTML=`<div class="artip" style="text-align:left"><p class="small" style="margin:0"><b>Why it's funny:</b> ${esc(j.how)}</p></div>`;
   S.jk=S.jk||[];if(!S.jk.includes(i)){S.jk.push(i);save()}};
@@ -1156,7 +1186,7 @@ function fluencyHome(){
 function fluencyRun(i){
  const P=PASSAGES[i],nW=P.x.split(/\s+/).length,stops=(P.x.match(/[,.;:!?]/g)||[]).length-1;
  const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">Fluency check</span></div><h2>${esc(P.t)}</h2>
- <div class="card"><p style="font-size:19px;line-height:1.6;margin:0">${esc(P.x)}</p>${KO[P.x]?'<button class="ghost" id="md" style="width:100%;margin-top:10px">▶ Hear a model first</button>':''}</div>
+ <div class="card"><p style="font-size:19px;line-height:1.6;margin:0">${esc(P.x)}</p>${KO[P.x]?'<button class="ghost" id="md" style="width:100%;margin-top:10px">▶︎ Hear a model first</button>':''}</div>
  <div class="card"><p class="small" style="margin:0 0 8px"><b>Read it once at your natural speed.</b> <span class="mute">Tap Stop as soon as you finish.</span></p><div id="mic"></div><div id="res"></div></div>`);
  $('q').onclick=fluencyHome;if($('md'))$('md').onclick=()=>speak(P.x);
  let clip=null;
@@ -1166,7 +1196,7 @@ function fluencyRun(i){
    const sp=wpm<110?'A bit slow. Group words into phrases and keep moving between them.':wpm>185?'Very fast. Slow down a little and let the strong words be long.':'A natural speed.';
    const pz=extra>2?'You paused in the middle of phrases '+extra+' times. Read the next phrase with your eyes before you finish the current one.':a.pauses.length<stops/2?'You hardly paused. Take a short breath at periods so listeners can follow.':long?'Some pauses were long (over 1 second). Keep them short and even.':'Your pauses were in natural places.';
    r.innerHTML=`<div class="res" style="margin-top:12px"><span>Speed</span><b>${wpm} words/min</b></div><div class="res"><span>Pauses</span><b>${a.pauses.length} (about ${Math.max(0,stops)} expected)</b></div><div class="res"><span>Reading time</span><b>${a.speech.toFixed(1)} s</b></div>
-   <p class="small" style="margin:10px 0 0">${esc(sp)} ${esc(pz)}</p><div class="row" style="margin-top:10px"><button id="mine">▶ Listen to me</button></div><p class="mute small" style="margin:8px 0 0">Measured from loudness, so background noise can add or hide pauses.</p>`;
+   <p class="small" style="margin:10px 0 0">${esc(sp)} ${esc(pz)}</p><div class="row" style="margin-top:10px"><button id="mine">▶︎ Listen to me</button></div><p class="mute small" style="margin:8px 0 0">Measured from loudness, so background noise can add or hide pauses.</p>`;
    $('mine').onclick=()=>playMine(clip);
    S.flu=(S.flu||[]).concat({d:new Date().toLocaleDateString(),t:P.t,wpm,extra}).slice(-30);save();logDay('f');
   }catch(e){r.innerHTML='<p class="fb no">Could not measure this recording.</p>'}},90000));
@@ -1256,7 +1286,7 @@ function labPair(gi,i,back,run){
  const g=LAB[gi],x=g.p[i],clip=[null,null],m=[null,null],nextRun=run&&run[run.findIndex(r=>r[0]===gi&&r[1]===i)+1];
  const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">${run?'Measure again · '+(run.findIndex(r=>r[0]===gi&&r[1]===i)+1)+' of '+run.length:'Sound lab · '+(i+1)+' of '+g.p.length}</span></div>
  <h2 style="margin-bottom:4px">${esc(x[0])} / ${esc(x[1])}</h2><p class="mute" style="margin-top:0">${g.k==='p'?'Hold the phone a hand\'s width from your mouth, a little to the side. Say each word once.':g.k==='l'?'Say each word once, both at the same speed.':'Say each word once, clearly, in your normal voice.'}</p>
- ${[0,1].map(n=>`<div class="card"><div class="top" style="margin:0 0 10px"><b style="font-size:24px">${esc(x[n])}</b><span class="row" style="flex:0 0 auto"><button class="ghost" id="md${n}" style="flex:0 0 auto;padding-left:14px;padding-right:14px">▶ Model</button><button class="ghost" id="me${n}" style="flex:0 0 auto;padding-left:14px;padding-right:14px" disabled>▶ Me</button></span></div><div id="mc${n}"></div><p class="small fb" id="st${n}" style="min-height:0;margin:0"></p></div>`).join('')}
+ ${[0,1].map(n=>`<div class="card"><div class="top" style="margin:0 0 10px"><b style="font-size:24px">${esc(x[n])}</b><span class="row" style="flex:0 0 auto"><button class="ghost" id="md${n}" style="flex:0 0 auto;padding-left:14px;padding-right:14px">▶︎ Model</button><button class="ghost" id="me${n}" style="flex:0 0 auto;padding-left:14px;padding-right:14px" disabled>▶︎ Me</button></span></div><div id="mc${n}"></div><p class="small fb" id="st${n}" style="min-height:0;margin:0"></p></div>`).join('')}
  <div id="res" aria-live="polite"></div>
  <div class="row"><button class="ghost" id="pv">‹ All pairs</button><button class="ghost" id="nx">${(run?nextRun:i<g.p.length-1)?'Next pair ›':'Finish ›'}</button></div>`);
  $('q').onclick=()=>back?back():labHome();$('pv').onclick=labHome;$('nx').onclick=()=>run?(nextRun?labPair(...nextRun,back,run):home()):i<g.p.length-1?labPair(gi,i+1,back):labHome();
@@ -1282,7 +1312,7 @@ function labPair(gi,i,back,run){
   const num=n=>g.k==='p'?n+' ms of puff in '+x[0]:g.k==='l'?x[1]+' '+n.toFixed(1)+' times as long':Math.round(Math.max(0,Math.min(1.5,n))*100)+'% of the American difference';
   $('res').innerHTML=`<div class="card"><p class="fb ${v.ok?'ok':v.bad?'no':''}" style="margin:0 0 10px;min-height:0;font-size:18px">${esc(v.head)}</p>${v.pic}<p style="margin:12px 0 0">${esc(v.text)}</p>${v.tip?`<p class="small" style="margin:8px 0 0"><b>Try this:</b> ${esc(v.tip)}</p>`:''}
    ${was?`<p class="small" style="margin:10px 0 0"><b>${was[0]===dayStr()?'Last try':'Last time'}:</b> ${esc(num(was[1]))}. <b>Now:</b> ${esc(num(v.val))}.</p>`:''}
-   <button class="ghost" id="cmp" style="width:100%;margin-top:12px">▶ Model, then me</button>
+   <button class="ghost" id="cmp" style="width:100%;margin-top:12px">▶︎ Model, then me</button>
    ${q?`<p class="mute small" id="lq" style="margin:10px 0 0">It comes back on Today ${q.due<=labDay(1)?'tomorrow':'in a few days'}${v.ok?', to make sure it sticks':''}. <a href="#" id="nq">Don't bring it back</a></p>`:''}</div>`;
   $('cmp').onclick=async()=>{if(recState)return;const sc=$('cmp'),run1=++cmpN,go=()=>live(my)&&sc.isConnected&&!recState&&!ASKING&&run1===cmpN;for(const n of [0,1]){if(!go())return;await playWord(x[n],KO[x[n]]?{kv:kv(x[n])}:null,{human:false});if(!go())return;await wait(200);if(!go())return;await playMine(clip[n]);if(!go())return;await wait(350)}};
   if(q)$('nq').onclick=e=>{e.preventDefault();delete S.labq[k];save();$('lq').textContent='OK, it won\'t come back.'};
@@ -1327,14 +1357,14 @@ function myWords(sel){
  S.my=S.my||[];
  const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">My words</span></div><h2>My words</h2>
  <p class="mute">Practise any word or sentence you need: names, work words, a line from a meeting. Saved on this phone.</p>
- <div class="card"><div class="row"><input id="mw" placeholder="Type a word or sentence" autocomplete="off" style="flex:3 1 0;font:inherit;font-size:18px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:48px"><button class="acc" id="go" style="flex:1 1 0">Go</button></div></div><div id="pr"></div>
+ <div class="card"><div class="row"><input id="mw" aria-label="Word or sentence" placeholder="Type a word or sentence" autocomplete="off" style="flex:3 1 0;font:inherit;font-size:18px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:48px"><button class="acc" id="go" style="flex:1 1 0">Go</button></div></div><div id="pr"></div>
  <div id="lst"></div>`);
  quit();
  const list=()=>{const l=$('lst');l.innerHTML=S.my.length?'<p class="small"><b>Saved</b> <span class="mute">(tap to practise)</span></p><div class="chips" id="ch"></div>':'';S.my.slice().reverse().forEach(w=>{const b=document.createElement('button');b.className='ghost';b.textContent=w;b.onclick=()=>open(w);$('ch').append(b)})};
  const open=async w=>{w=w.trim().replace(/\s+/g,' ');if(!w)return;$('mw').value=w;await KO_READY;if(!live(my))return;
   const kt=KO[w]?w:KO[w.toLowerCase()]?w.toLowerCase():null,single=!/\s/.test(w);
   const pr=$('pr');pr.innerHTML=`<div class="card"><div class="big" style="font-size:${w.length>14?24:36}px">${esc(w)}</div>
-  <div class="row"><button class="pri" id="md">▶ Model</button><button id="mine" disabled>▶ Me</button><button id="ab" disabled>▶ Both</button></div><div id="mic" style="margin-top:10px"></div>
+  <div class="row"><button class="pri" id="md">▶︎ Model</button><button id="mine" disabled>▶︎ Me</button><button id="ab" disabled>▶︎ Both</button></div><div id="mic" style="margin-top:10px"></div>
   <p class="mute small" style="margin:8px 0 0">${kt?'Model: the app\'s American voices.':single?'Model: a real US recording if the dictionary has one, otherwise your phone\'s voice.':'Model: your phone\'s voice (not as natural as the app\'s voices).'}</p>
   <p class="small" style="margin:8px 0 0">${yglish(w)}</p><div class="row" style="margin-top:8px"><button class="ghost" id="sv">${S.my.includes(w)?'✓ Saved · remove':'☆ Save to my words'}</button></div></div>`;
   let src=null,clip=null;const model=async()=>{if(kt)src=await playWord(kt,src||undefined,{human:false});else if(single)src=await playWord(w,src||undefined);else await say(w,{rate:.95})};
@@ -1350,16 +1380,21 @@ function myWords(sel){
 /* ---------- home: four tabs ---------- */
 let TAB=S.tab||'today';
 const ICON={today:'<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9z" fill="currentColor" fill-rule="evenodd"/>',course:'<path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v15H5.5A1.5 1.5 0 0 1 4 17.5zM13 4h5.5c.8 0 1.5.7 1.5 1.5v12c0 .8-.7 1.5-1.5 1.5H13z" fill="currentColor"/>',sounds:'<path d="M3 12h2M7 8v8M11 4v16M15 7v10M19 10v4M21 12h0" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>',settings:'<path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM10.6 2h2.8l.5 2.6 1.9.8 2.2-1.5 2 2-1.5 2.2.8 1.9 2.6.5v2.8l-2.6.5-.8 1.9 1.5 2.2-2 2-2.2-1.5-1.9.8-.5 2.6h-2.8l-.5-2.6-1.9-.8-2.2 1.5-2-2 1.5-2.2-.8-1.9L2 13.4v-2.8l2.6-.5.8-1.9-1.5-2.2 2-2 2.2 1.5 1.9-.8z" fill="currentColor" fill-rule="evenodd"/>'};
+/* line icons for the Today tiles: the same picture on every phone */
+const svgI=d=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const TI={review:svgI('<path d="M20 12a8 8 0 1 1-2.4-5.7M20 3.5v4h-4"/>'),write:svgI('<path d="M4 20l1-4L16 5l3 3L8 19zM13.5 7.5l3 3"/>'),fluency:svgI('<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 3h5"/>'),lab:svgI('<path d="M4 20V11M9 20V5M14 20v-6M19 20V8"/>'),words:svgI('<path d="M12 3.8l2.5 5.200 5.700.8-4.100 4 1 5.700-5.100-2.700-5.100 2.700 1-5.700-4.100-4 5.700-.8z"/>'),fun:svgI('<circle cx="12" cy="12" r="9"/><path d="M8 14c1 1.8 2.400 2.700 4 2.700s3-.9 4-2.700M9 9.200v.1M15 9.200v.1"/>'),ear:svgI('<path d="M4 14v-1.5a8 8 0 0 1 16 0V14"/><rect x="3" y="14" width="4.5" height="6.5" rx="1.5"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="1.5"/>')};
 const TABS=[['today','','Today'],['course','','Course'],['sounds','','Sounds'],['settings','','Settings']];
 function unitBtn(u){const b=document.createElement('button');b.className='unit';const n=(S.units[u.id]||{}).sessions||0;const pc=lastPct(u.id);const done=u.id==='test'?(S.test?'done '+S.test.score:'start here'):n?(mastery(u.id)==='mastered'?'★ ':'')+n+(n===1?' session':' sessions')+(pc!==null?' · '+pc+'%':''):'new';const mi=modOf(u.id);b.style.setProperty('--mc',MCOL[mi]);b.innerHTML=`<span class="uic">${esc(MICO[mi])}</span><span class="ut"><b>${esc(u.title)}</b><span class="mute">${esc(u.sub)}</span></span><span class="pill ${u.kind?'':'m-'+mastery(u.id)}">${done}</span>`;b.onclick=()=>u.kind==='test'?testStart():ruleCard(u);return b}
 function home(tab){
- dropClips();
+ dropClips();const inner=!INTAB;
  if(tab&&TABS.some(t=>t[0]===tab)){TAB=tab;S.tab=tab;save()}
- const nav='<nav class="nav">'+TABS.map(([k,i,l])=>`<button data-t="${k}" class="${k===TAB?'on':''}"><svg class="ni" viewBox="0 0 24 24" width="22" height="22">${ICON[k]}</svg>${l}</button>`).join('')+'</nav>';
+ const nav='<nav class="nav" aria-label="Main">'+TABS.map(([k,i,l])=>`<button data-t="${k}" ${k===TAB?'class="on" aria-current="page"':''}><svg class="ni" aria-hidden="true" viewBox="0 0 24 24" width="22" height="22">${ICON[k]}</svg>${l}</button>`).join('')+'</nav>';
  const my=h(`<div id="tab"></div>${nav}`,{top:TAB==='today',tab:true});
  app.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>home(b.dataset.t));
  const T=$('tab');
  ({today:tabToday,course:tabCourse,sounds:tabSounds,settings:tabSettings})[TAB](T,my);
+ if(inner&&LEFT&&LEFT.tab===TAB&&TAB!=='today'){const l=LEFT;app.querySelectorAll('details.mod').forEach((d,i)=>{if(l.mods[i]!==undefined)d.open=l.mods[i]});scrollTo(0,l.y)}
+ LEFT=null;
 }
 function tabToday(T){
  const t=S.test;
@@ -1384,7 +1419,7 @@ function tabToday(T){
  <li><b>In every Say step</b>, record and compare honestly. Your ear is the judge; hum the melody before you speak.</li>
  <li><b>When a symbol or sound confuses you</b>, open the <b>Sounds</b> tab: every American sound with its symbol, mouth position and examples.</li>
  <li>Repeat units: the second and third sessions are where the habit forms.</li></ol></details>
- <div class="banner small">Your voice recordings stay in this page's memory and are deleted when you leave or close it. Nothing is saved.</div>`;
+ <div class="banner small">Your voice recordings stay in this page's memory and are deleted when you leave or close it. Only scores and settings are saved, on this phone.</div>`;
  const nu=nextUp(),nb=document.createElement('button');nb.className='acc next';
  nb.innerHTML=`<small>Next up</small><b>${esc(nu.u.title)}</b><small>${esc(nu.why)}</small>`;
  nb.onclick=()=>nu.u.kind==='test'?testStart():ruleCard(nu.u);
@@ -1401,13 +1436,13 @@ function tabToday(T){
  $('tip').innerHTML=`<p class="small" style="margin:0"><b>💡 Tip of the day</b><br>${esc(tipToday())}</p>`;
  const tile=(box,ic,name,sub,f,cls)=>{const b=document.createElement('button');b.className='tool '+(cls||'ghost');b.innerHTML=`<span class="ti">${ic}</span><b>${esc(name)}</b><span class="mute small">${esc(sub)}</span>`;b.onclick=f;$(box).append(b);return b};
  const due=revDue().length;
- tile('tools','↻','Review',due?due+' due now':'Sounds you missed come back here',reviewStart,due?'acc':'ghost').disabled=!due;
- tile('tools','✎','Listen & write','Train your ear for fast speech',()=>lwStart());
- tile('tools','⏱','Fluency check','Read a passage: speed and pauses',fluencyHome);
- tile('tools','🔬','Sound lab','Measure your P, vowels and length',labHome);
- tile('tools','☆','My words','Practise any word you choose',()=>myWords());
- tile('fun','😄','Fun corner','Tongue twisters and sound jokes',funHome);
- tile('fun','👂','Ear challenge',S.best?'Your best: '+S.best+' of 20':'20 quick sounds, beat your best',challengeStart);
+ tile('tools',TI.review,'Review',due?due+' due now':'Sounds you missed come back here',reviewStart,due?'acc':'ghost').disabled=!due;
+ tile('tools',TI.write,'Listen & write','Train your ear for fast speech',()=>lwStart());
+ tile('tools',TI.fluency,'Fluency check','Read a passage: speed and pauses',fluencyHome);
+ tile('tools',TI.lab,'Sound lab','Measure your P, vowels and length',labHome);
+ tile('tools',TI.words,'My words','Practise any word you choose',()=>myWords());
+ tile('fun',TI.fun,'Fun corner','Tongue twisters and sound jokes',funHome);
+ tile('fun',TI.ear,'Ear challenge',S.best?'Your best: '+S.best+' of 20':'20 quick sounds, beat your best',challengeStart);
 }
 function tabCourse(T){
  const nu=nextUp().u;
@@ -1437,13 +1472,13 @@ function soundCard(i,back){
  <p class="small" style="text-align:center">${yglish(s.ex[0])}</p><p class="small" style="text-align:center"><a href="https://www.youtube.com/@rachelsenglish/search?query=${encodeURIComponent(u&&RQ[u.id]?RQ[u.id]:s.k+' sound')}" target="_blank" rel="noopener">Rachel's English: videos on this sound</a></p>
  <div class="row"><button class="ghost" id="pv" ${i?'':'disabled'}>‹ Previous</button><button class="ghost" id="nx" ${i<SOUNDS.length-1?'':'disabled'}>Next ›</button></div>`);
  $('q').onclick=()=>back?ruleCard(back):home('sounds');if($('lab'))$('lab').onclick=()=>labPair(...LABS[s.s],()=>soundCard(i,back));
- s.ex.forEach(w=>{const b=document.createElement('button');b.textContent='▶ '+w;b.onclick=()=>playWord(w,null,{human:false});$('ex').append(b)});
+ s.ex.forEach(w=>{const b=document.createElement('button');b.textContent='▶︎ '+w;b.onclick=()=>playWord(w,null,{human:false});$('ex').append(b)});
  if(u){$('pu').textContent=back?'Back to '+u.title:'Practise it: '+u.title;$('pu').onclick=()=>ruleCard(u)}
  $('pv').onclick=()=>soundCard(i-1,back);$('nx').onclick=()=>soundCard(i+1,back);
 }
 function tabSettings(T,my){
  T.innerHTML=`<h1>Settings</h1>
- <div class="card small"><p style="margin:0 0 4px"><b>Voices</b></p><p class="mute" style="margin:0 0 8px">Tap ▶ to hear one. Untick any voice that sounds odd; it won't be used.</p><div id="vl"></div></div>
+ <div class="card small"><p style="margin:0 0 4px"><b>Voices</b></p><p class="mute" style="margin:0 0 8px">Tap ▶︎ to hear one. Untick any voice that sounds odd; it won't be used.</p><div id="vl"></div></div>
  <div class="card small"><label class="toggle"><input type="checkbox" id="nf" ${S.nf?'checked':''}> Noise filter for recording</label><p class="mute" style="margin:6px 0 0">Leave off for the clearest recording. Turn on only in a noisy place; it can make your voice sound muffled.</p></div>
  <div class="card small"><label class="toggle"><input type="checkbox" id="sr" ${S.sr?'checked':''} ${SR?'':'disabled'}> Rough speech check: let Chrome guess which word it heard</label>
  <p class="mute" style="margin:6px 0 0">Optional, and only a rough hint: Chrome writes down the word you most likely meant, so it can miss small sound errors or flag good attempts. Trust your ears first: compare your recording with the model. When you tap “Check”, Chrome sends that one attempt to Google's speech service to turn it into text. Recordings you play back never leave the phone.${SR?'':' (Not available in this browser.)'}</p></div>
@@ -1473,7 +1508,7 @@ function tabSettings(T,my){
  KO_READY.then(()=>{if(!live(my))return;const vl=$('vl');const vs=Object.keys(KO.happy||{});if(!vs.length){vl.textContent='Voice files not loaded.';return}
   vs.forEach(v=>{const r=document.createElement('div');r.className='top';r.style.margin='4px 0';
    r.innerHTML=`<label class="toggle"><input type="checkbox" ${(S.off||[]).includes(v)?'':'checked'}> ${esc(VOICE_NAMES[v]||v)}</label>`;
-   const b=document.createElement('button');b.className='ghost';b.textContent='▶';
+   const b=document.createElement('button');b.className='ghost';b.textContent='▶︎';b.setAttribute('aria-label','Hear '+(VOICE_NAMES[v]||v));
    b.onclick=()=>{const m=KO['Pay attention.']||{};playUrl(m[v]||KO.happy[v])};
    r.querySelector('input').onchange=e=>{S.off=(S.off||[]).filter(x=>x!==v);if(!e.target.checked)S.off.push(v);save()};
    r.append(b);vl.append(r)})});
@@ -1505,12 +1540,12 @@ function lcRound(items,{title,stepN,onEnd,count,first=[],keep,from}){
   if(!pair&&it.word)o.classList.add('wd');
   const ai=pair?opts.indexOf(target):it.ai;
   opts.forEach((w,k)=>{const b=document.createElement('button');b.textContent=w;b.onclick=async()=>{if(answered||!live(my))return;answered=true;const right=k===ai;if(right)ok++;if(!right&&hint)$('hn').innerHTML=`<p class="hint">💡 ${esc(hint)}</p>`;else if(right){const hb=app.querySelector('.hintb');if(hb)hb.remove()}log.push({it,set:pair?it:[it.play||it.show],target:pair?target:(it.play||it.show),right,noaudio:!pair&&!!it.noaudio});if(keep)keep({trials,i:i+1,log});b.classList.add(right?'right':'wrong');o.children[ai].classList.add('right');const fb=$('fb');fb.className='fb '+(right?'ok':'no');
-   const nx=()=>{if(!live(my))return;const n=document.createElement('button');n.className='acc';n.style.width='100%';n.textContent='Next';n.onclick=()=>{i++;next()};$('nx').append(n)};
+   const nx=()=>{if(!live(my))return;const n=document.createElement('button');n.className='acc';n.style.width='100%';n.textContent='Next';n.onclick=()=>{i++;next()};$('nx').append(n);n.scrollIntoView({block:'nearest'})};
    if(!pair){fb.textContent=(right?'Right: ':'It was: ')+it.show;nx();if(!it.noaudio)await playWord(target,src);return}
    fb.textContent=right?'Right. Compare them, same voice:':'It was “'+target+'”. Compare them, same voice:';
    const cmp=src&&src.h?null:src;let auto=true;
    const rp=document.createElement('div');rp.className='row';rp.style.marginTop='10px';
-   opts.forEach(x=>{const r=document.createElement('button');r.textContent='▶ '+x;if(x.length>8){r.style.whiteSpace='normal';r.style.fontSize='15px'}r.onclick=()=>{auto=false;playWord(x,cmp||undefined)};rp.append(r)});
+   opts.forEach(x=>{const r=document.createElement('button');r.textContent='▶︎ '+x;if(x.length>8){r.style.whiteSpace='normal';r.style.fontSize='15px'}r.onclick=()=>{auto=false;playWord(x,cmp||undefined)};rp.append(r)});
    fb.after(rp);nx();
    for(const x of opts){if(!live(my)||!auto)return;await playWord(x,cmp||undefined);if(!auto)return;await wait(250)}
   };o.append(b)});
@@ -1576,8 +1611,8 @@ async function cafeRound(u,then){
   shuffle(pair).forEach(w=>{const b=document.createElement('button');b.textContent=w;b.dataset.w=w;b.onclick=()=>{if(answered)return;answered=true;stopAudio();const right=w===target;if(right)got[lv]++;
    b.classList.add(right?'right':'wrong');$('o').querySelectorAll('button').forEach(x=>{if(x.dataset.w===target)x.classList.add('right')});
    const fb=$('fb');fb.className='fb '+(right?'ok':'no');fb.textContent=(right?'Right.':'It was “'+target+'”.')+' Hear them without the noise:';
-   const rp=document.createElement('div');rp.className='row';rp.style.marginTop='10px';pair.forEach(x=>{const r=document.createElement('button');r.textContent='▶ '+x;r.onclick=()=>playWord(x,{kv});rp.append(r)});fb.after(rp);
-   const n=document.createElement('button');n.className='acc';n.style.width='100%';n.textContent='Next';n.onclick=()=>{i++;next()};$('nx').append(n)};$('o').append(b)});
+   const rp=document.createElement('div');rp.className='row';rp.style.marginTop='10px';pair.forEach(x=>{const r=document.createElement('button');r.textContent='▶︎ '+x;r.onclick=()=>playWord(x,{kv});rp.append(r)});fb.after(rp);
+   const n=document.createElement('button');n.className='acc';n.style.width='100%';n.textContent='Next';n.onclick=()=>{i++;next()};$('nx').append(n);n.scrollIntoView({block:'nearest'})};$('o').append(b)});
   play();
  }
 }
@@ -1600,7 +1635,7 @@ function talkRound(u,then){
   let a=null;try{a=analyseSpeech(await decodeUrl(url))}catch(e){}if(!live(my))return;
   const nx=$('nx');nx.className='acc';nx.textContent='Finish';
   if(!a||a.speech<5){r.innerHTML='<p class="fb no">That was very short or very quiet. Try once more?</p>';return}
-  r.innerHTML=`<div class="res" style="margin-top:12px"><span>You talked for</span><b>${Math.round(a.speech)} s</b></div><button id="mine" style="width:100%;margin-top:10px">▶ Listen to me</button>
+  r.innerHTML=`<div class="res" style="margin-top:12px"><span>You talked for</span><b>${Math.round(a.speech)} s</b></div><button id="mine" style="width:100%;margin-top:10px">▶︎ Listen to me</button>
   <p class="small" style="margin:12px 0 4px"><b>Listen once and check:</b></p>${T.c.map(c=>`<label class="toggle small" style="margin:8px 0"><input type="checkbox"> ${esc(c)}</label>`).join('')}<p class="mute small" style="margin:8px 0 0">One not clear? Record again and fix only that one.</p>`;
   $('mine').onclick=()=>playMine(clip)},60000));
  tick=setInterval(()=>{if(!live(my)){clearInterval(tick);return}const el=$('tm');if(recState&&!recState.cancelled){recState.t0=recState.t0||Date.now();const s=Math.floor((Date.now()-recState.t0)/1000);el.textContent=s<30?s+' s of 30':s+' s. Good, finish your sentence.'}else if(el.textContent)el.textContent=''},250);
@@ -1617,7 +1652,7 @@ function ruleCard(u){
  ${SOUNDS.some(x=>x.u===u.id&&hasGuide(x))?`<div class="card small"><b>How to make it, step by step</b><div class="chips" id="gd" style="margin-top:8px"></div></div>`:''}
  ${labFor(u)?`<button class="ghost" id="lab" style="width:100%;margin-bottom:12px">🔬 Measure yours in the Sound lab</button>`:''}
  ${u.videos.length||RQ[u.id]?`<div class="card small"><b>Watch (optional)</b><div class="vchips">${u.videos.map(vlink).concat(RQ[u.id]?[rlink(u)]:[]).join('')}</div></div>`:''}${u.src?`<p class="mute small">${esc(u.src)}</p>`:''}
- <div class="row"><button class="ghost" id="wu">1-min warm-up</button><button class="pri" id="go">Start · Hear</button></div>`);
+ <div class="row stick"><button class="ghost" id="wu">1-min warm-up</button><button class="pri" id="go">Start · Hear</button></div>`);
  quit();
  if($('gd'))SOUNDS.forEach((x,j)=>{if(x.u!==u.id||!hasGuide(x))return;const b=document.createElement('button');b.className='ghost';b.textContent='/'+x.s+'/ '+x.k;b.onclick=()=>soundCard(j,u);$('gd').append(b)});
  if($('lab'))$('lab').onclick=()=>labPair(...labFor(u),()=>ruleCard(u));
@@ -1665,7 +1700,7 @@ function sayRound(u0,res,from,extra){
   const my=h(`<div class="top"><button class="ghost" id="q">✕</button><span class="mute">${i+1} / ${items.length}</span></div>${extra?'':steps(2)}
   <h2>${extra?'Say again':'Say it'}</h2><p class="mute">Listen, record yourself, then compare. Check: ${esc(u.check)}</p>
   <div class="card">${same?`<div class="big" style="${show.length>12?'font-size:32px':''}">${esc(show)}</div>`:`<div class="big" style="${w.length>12?'font-size:30px':''}">${esc(w)}</div><p style="text-align:center;font-size:20px;font-weight:600;margin:0;color:var(--mute)">${esc(show)}</p>`}${partner.length?`<p class="mute" style="text-align:center;margin:0">not “${esc(partner.join('” / “'))}”</p>`:''}
-  <div class="row" style="margin-top:12px"><button class="pri" id="model">▶ Model</button><button id="mine" disabled>▶ Me</button><button id="ab" disabled>▶ Both</button></div>
+  <div class="row" style="margin-top:12px"><button class="pri" id="model">▶︎ Model</button><button id="mine" disabled>▶︎ Me</button><button id="ab" disabled>▶︎ Both</button></div>
   <div id="mic" style="margin-top:10px"></div><div id="chk" style="margin-top:10px"></div><div class="fb" id="fb"></div>${SOUNDS.some(x=>x.u===u.id)?`<details class="tips"><summary>💡 How to make the sound</summary>${SOUNDS.filter(x=>x.u===u.id).map(x=>`<div class="small" style="margin:10px 0"><b>/${esc(x.s)}/ as in ${esc(x.k)}</b>${guideHtml(x,true)}</div>`).join('')}</details>`:''}</div>
   <div id="rate" class="row"></div>
   <button class="ghost" id="skip" style="width:100%;margin-top:6px;font-size:15px">Skip this one</button>`);
@@ -1687,7 +1722,7 @@ function sayRound(u0,res,from,extra){
    fb.className='fb '+(hit?'ok':'no');
    fb.textContent=hit?'Understood: “'+w+'”.':heardP?'Heard “'+heardP+'” — '+u.check:(target.every(x=>any.includes(x))?'Close: “'+w+'” was a later guess. Heard “'+(alts[0]||'…')+'”.':'Heard “'+(alts[0]||'nothing')+'”. Try again.');showRate()};
    $('chk').append(c)}
-  function showRate(){const r=$('rate');if(!r||r.children.length)return;[['Good','good'],['Close','close'],['Off','off']].forEach(([l,k])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{self.push({w,k});rateWord(u,w,k);i++;next()};r.append(b)});const p=document.createElement('p');p.className='mute small';p.style.width='100%';p.style.margin='4px 0 0';p.textContent='How close was your recording to the model?';r.prepend(p)}
+  function showRate(){const r=$('rate');if(!r||r.children.length)return;[['Good','good'],['Close','close'],['Off','off']].forEach(([l,k])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{self.push({w,k});rateWord(u,w,k);i++;next()};r.append(b)});const p=document.createElement('p');p.className='mute small';p.style.width='100%';p.style.margin='4px 0 0';p.textContent='How close was your recording to the model?';r.prepend(p);r.scrollIntoView({block:'nearest'})}
  };
  next();
 }
@@ -1704,8 +1739,8 @@ function useRound(u,res,at=0){
   <h2>Use it: shadow</h2><p class="mute">Play on loop and speak along just behind the voice, 3–5 times. Then record one take.</p>
   <div class="card"><p style="font-size:22px;font-weight:600;margin:0 0 12px">${esc(s)}</p>
   <div class="top" style="margin-bottom:10px"><span class="mute small">Speed</span><span id="sp"></span></div>
-  <div class="row"><button class="pri" id="loop">↻ Loop ×4</button><button id="once">▶ Once</button></div><button class="ghost" id="echo" style="width:100%;margin-top:10px;white-space:normal">⇄ Echo ×3: model, your turn, model</button><div class="fb" id="ef"></div>
-  <div id="mic" style="margin-top:10px"></div><div class="row" style="margin-top:10px"><button id="mine" disabled>▶ Me</button><button id="ab" disabled>▶ Both</button></div></div>
+  <div class="row"><button class="pri" id="loop">↻ Loop ×4</button><button id="once">▶︎ Once</button></div><button class="ghost" id="echo" style="width:100%;margin-top:10px;white-space:normal">⇄ Echo ×3: model, your turn, model</button><div class="fb" id="ef"></div>
+  <div id="mic" style="margin-top:10px"></div><div class="row" style="margin-top:10px"><button id="mine" disabled>▶︎ Me</button><button id="ab" disabled>▶︎ Both</button></div></div>
   <button class="acc" id="nx" style="width:100%">${i<items.length-1?'Next sentence':TRIAL.talk.includes(u.id)?'Next: free talk':'Finish'}</button>`);
   $('sp').append(speedCtl());
   {const mc=melodyCard(SHOW[s]);if(mc)$('mic').before(mc)}
@@ -1742,7 +1777,7 @@ function done(u,res){
  <p class="mute small">Gains from this kind of practice usually show after about 5 weeks of steady use. Short daily sessions are enough.</p>
  ${lb?`<button class="ghost" style="width:100%;margin-bottom:10px" id="lab">🔬 Now measure yours: ${esc(LAB[lb[0]].p[lb[1]].slice(0,2).join(' / '))}</button>`:''}<button class="pri" style="width:100%" id="h">Home</button>`);
  $('h').onclick=home;if(lb)$('lab').onclick=()=>labPair(...lb,home);
- const mz=$('miss');if(mz){const seen=new Set();res.lc.log.filter(x=>!x.right).forEach(x=>{if(seen.has(x.target))return;seen.add(x.target);const b=document.createElement('button');b.className='ghost';b.textContent=(x.noaudio?'':'▶ ')+x.target.replace(/^uk:/,'British: ');if(x.noaudio)b.disabled=true;else b.onclick=()=>playWord(x.target,null,{human:false});mz.append(b)})}
+ const mz=$('miss');if(mz){const seen=new Set();res.lc.log.filter(x=>!x.right).forEach(x=>{if(seen.has(x.target))return;seen.add(x.target);const b=document.createElement('button');b.className='ghost';b.textContent=(x.noaudio?'':'▶︎ ')+x.target.replace(/^uk:/,'British: ');if(x.noaudio)b.disabled=true;else b.onclick=()=>playWord(x.target,null,{human:false});mz.append(b)})}
 }
 
 /* ---------- placement test ---------- */
@@ -1756,7 +1791,7 @@ function testStart(){
 }
 function testRead(r){
  const my=h(`<div class="top"><button class="ghost" id="q">✕</button></div>${steps(2)}<h2>Read aloud</h2><p class="mute">Record yourself reading this once, at your normal speed. Then listen.</p>
- <div class="card"><p style="font-size:19px">${esc(PARAGRAPH)}</p><div id="mic"></div><div class="row" style="margin-top:10px"><button id="mine" disabled>▶ Listen to me</button><button id="model">▶ Model voice</button></div></div>
+ <div class="card"><p style="font-size:19px">${esc(PARAGRAPH)}</p><div id="mic"></div><div class="row" style="margin-top:10px"><button id="mine" disabled>▶︎ Listen to me</button><button id="model">▶︎ Model voice</button></div></div>
  <div class="card small"><b>While you listen, notice:</b> P vs B in <i>Please, peas, brother Bob</i>? Vowels in <i>things, six, fresh, slabs</i>? Do <i>Stella, snack, store, spoons</i> start without an extra vowel?</div>
  <button class="acc" id="fin" style="width:100%">See my targets</button>`);
  quit();
