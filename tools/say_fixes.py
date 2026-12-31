@@ -12,7 +12,7 @@ EXACT = {
  "a bus stop": "ɐ bˈʌs stˌɑːp.", "a phone number": "ɐ fˈoʊn nˌʌmbɚ.",
  "a green house": "ɐ ɡɹˌiːn hˈaʊs.", "a hot day": "ɐ hˌɑːt dˈeɪ.", "a new number": "ɐ nˌuː nˈʌmbɚ.",
  "to work out": "tə wˌɜːk ˈaʊt.", "to set up": "tə sˌɛt ˈʌp.", "to clean up": "tə klˌiːn ˈʌp.",
- "a delegate": "ɐ dˈɛlɪɡət.",
+ "a delegate": "ɐ dˈɛlɪɡət.", "though": "ðˈoʊ.", "were": "wˈɜː.",
 }
 # changes inside one text: (text, wrong, right), first match only
 PART = [
