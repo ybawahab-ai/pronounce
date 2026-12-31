@@ -1,12 +1,13 @@
 /* Pronounce service worker: the app opens offline; audio files are kept once played (or all at once from Settings). */
-const APP="pronounce-app-v13",AUDIO='pronounce-audio-v1';
+const APP="pronounce-app-v14",AUDIO='pronounce-audio-v1';
 const CORE=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','audio/index.json','fonts/figtree-latin.woff2','fonts/naskh-arabic.woff2'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(APP).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
+self.addEventListener('install',e=>{e.waitUntil(caches.open(APP).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('pronounce-app-')&&k!==APP).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
  const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);if(u.origin!==location.origin)return;
+ /* the audio player asks for a byte range and the server answers 206, which can't be stored: ask for the whole file instead */
  if(/\/audio\/(w|s|p)\//.test(u.pathname)){
-  e.respondWith(caches.open(AUDIO).then(c=>c.match(r).then(hit=>hit||fetch(r).then(res=>{if(res.ok)c.put(r,res.clone());return res}))));return}
+  e.respondWith(caches.open(AUDIO).then(c=>c.match(r).then(hit=>hit||fetch(r.url).then(res=>{if(res.status===200)c.put(r.url,res.clone());return res}))));return}
  /* page, index.json, icons: network first so updates arrive, cache when offline */
  /* fonts never change: cache first */
  if(/\/fonts\//.test(u.pathname)){e.respondWith(caches.match(r).then(hit=>hit||fetch(r)));return}

@@ -49,7 +49,8 @@ button:disabled{opacity:.45}
 .fb{min-height:28px;text-align:center;font-weight:600;margin-top:10px}
 .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
 .mic{width:100%;min-height:64px;font-size:19px;background:var(--acc);color:var(--acc-ink)}
-.mic.on{background:var(--rec);color:#fff;animation:pulse 1.2s infinite}
+.mic{display:flex;align-items:center;justify-content:center;gap:10px}.hot{border-color:var(--rec)!important;color:var(--rec)}.mic.opening{background:var(--line);color:var(--ink)}
+.mic.on{background:var(--rec);color:#fff;animation:pulse 1.2s infinite;font-variant-numeric:tabular-nums}
 @keyframes pulse{50%{opacity:.75}}
 .banner{font-size:14px;background:light-dark(#fff4db,#2a2412);border:1px solid light-dark(#f3d79a,#5a4a1e);border-radius:12px;padding:10px 12px;margin:10px 0}
 .bar{height:10px;border-radius:10px;background:var(--line);overflow:hidden}
@@ -708,7 +709,7 @@ let S={units:{},test:null,sr:false,rate:1,off:['af_nicole','am_puck']};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)S=Object.assign(S,s)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 /* the app open twice: take over what the other copy saved, so neither overwrites the other */
-addEventListener('storage',e=>{if(e.key===KEY&&e.newValue)try{S=Object.assign(S,JSON.parse(e.newValue))}catch(_){}});
+addEventListener('storage',e=>{if(e.key===KEY&&e.newValue)try{const n=JSON.parse(e.newValue);if(n&&n.units){Object.keys(S).forEach(k=>{if(!(k in n))delete S[k]});Object.assign(S,n)}}catch(_){}});
 const app=document.getElementById('app');
 const $=id=>document.getElementById(id);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -722,9 +723,9 @@ const live=n=>n===SCREEN;
 
 /* ---------- device voices (fallback only) ---------- */
 let VOICES=[];
-function loadVoices(){const v=speechSynthesis.getVoices();VOICES=v.filter(x=>/^en[-_]US/i.test(x.lang));if(!VOICES.length)VOICES=v.filter(x=>/^en/i.test(x.lang))}
+function loadVoices(){const v=speechSynthesis.getVoices();VOICES=v.filter(x=>/^en[-_]US/i.test(x.lang))/* American voices only: no other accent stands in for a missing one */}
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
-function say(text,{voice,rate}={}){return new Promise(res=>{if(!('speechSynthesis' in window))return res();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';const v=voice||VOICES[0];if(v)u.voice=v;u.rate=rate||1;u.onend=u.onerror=()=>res();speechSynthesis.speak(u);setTimeout(res,2000+text.length*90)})}
+function say(text,{voice,rate}={}){stopAudio();return new Promise(res=>{const a={pause(){},_done:()=>{clearTimeout(tm);res()}};const tm=setTimeout(()=>{if(CUR===a)CUR=null;res()},2000+text.length*90);const end=()=>{if(CUR===a)CUR=null;clearTimeout(tm);res()};if(!('speechSynthesis' in window))return end();CUR=a;const u=new SpeechSynthesisUtterance(text);u.lang='en-US';const v=voice||VOICES[0];if(v)u.voice=v;u.rate=rate||1;u.onend=u.onerror=end;speechSynthesis.speak(u)})}
 
 /* human recordings from the free dictionary (US only), cached per visit */
 const HUMAN=new Map();
@@ -735,30 +736,54 @@ async function human(w){
  HUMAN.set(w,p);return p;
 }
 
-/* one sound at a time: starting a new one stops the old one */
-let CUR=null;
+/* one sound at a time: starting a new one stops the old one.
+   REQ goes up with every new sound, recording, screen or trip to the background; code that waited (a download, a pause between two sounds)
+   compares it and gives up if something newer happened, so nothing plays on the wrong screen, over a newer sound or in the background */
+let CUR=null,REQ=0;
+/* the microphone is on or about to be: nothing may play, or the recording would contain it */
+const micBusy=()=>!!(recState||ASKING||SRCUR);
+const newReq=()=>{if(micBusy()||document.hidden)return 0;return ++REQ};
 function stopAudio(){const a=CUR;CUR=null;if(a){a.pause();a._done&&a._done()}if('speechSynthesis' in window)speechSynthesis.cancel()}
-function playUrl(url,rate=1){stopAudio();return new Promise(res=>{const a=new Audio(url);CUR=a;a._done=res;a.playbackRate=rate;a.onended=a.onerror=()=>{if(CUR===a)CUR=null;res()};a.play().catch(()=>res())})}
+/* resolves with 'err' if the file could not be loaded */
+function playUrl(url,rate=1){stopAudio();return new Promise(res=>{const a=new Audio(url);CUR=a;a._done=res;a.playbackRate=rate;const end=v=>{if(CUR===a)CUR=null;res(v)};a.onended=()=>end();a.onerror=()=>end('err');a.play().catch(e=>{if(e&&e.name==='NotAllowedError')end()})})}
+/* play some sounds one after the other; a newer sound, a recording or leaving the screen ends the row */
+async function inRow(list,gap=300){for(let i=0;i<list.length;i++){const p=list[i](),r=REQ;await p;if(r!==REQ||micBusy())return false;if(i<list.length-1){await wait(gap);if(r!==REQ||micBusy())return false}}return true}
+/* model, your turn, three times over; ef shows whose turn it is */
+async function echo(model,ef,last){
+ const me=ef._echo={},off=()=>{if(ef._echo===me){ef.className='fb';ef.textContent=''}return false};
+ for(let k=0;k<3;k++){ef.className='fb';ef.textContent='Listen…';const t0=Date.now();if(!await inRow([model]))return off();
+  const r=REQ;ef.className='fb ok';ef.textContent='Your turn: say it';await wait(Math.max(1500,(Date.now()-t0)*1.3+500));if(r!==REQ||micBusy()||ef._echo!==me)return off()}
+ if(last){ef.className='fb';ef.textContent='Compare:';await inRow([model])}
+ return off();
+}
+let NOSND=0;
+function noSound(){if(Date.now()-NOSND<15000)return;NOSND=Date.now();alert0(navigator.onLine===false?'You are offline and this sound isn\'t saved on the phone yet. Settings has “Download all sounds”.':'This sound didn\'t load. Check your connection and tap play again.')}
 
 /* pre-made Kokoro voices (Kokoro-82M, Apache-2.0): audio/index.json maps text -> {voice: file} */
 let KO={};
 const KO_READY=fetch('audio/index.json').then(r=>r.ok?r.json():{}).then(j=>{KO=j||{}}).catch(()=>{});
 const VOICE_NAMES={af_heart:'Heart (woman)',af_bella:'Bella (woman)',af_nicole:'Nicole (woman, soft)',am_michael:'Michael (man)',am_fenrir:'Fenrir (man)',am_puck:'Puck (man)'};
 const koVoices=t=>{const all=Object.keys(KO[t]||{});const on=all.filter(v=>!(S.off||[]).includes(v));return on.length?on:all};
-async function playKo(t,kv,rate){const m=KO[t];if(!m)return false;const on=koVoices(t);if(!m[kv]||!on.includes(kv))kv=pick(on);await playUrl(m[kv],rate);return kv}
+async function playKo(t,kv,rate){const m=KO[t];if(!m)return false;const on=koVoices(t);if(!m[kv]||!on.includes(kv))kv=pick(on);const q=REQ;if(await playUrl(m[kv],rate)!=='err'||q!==REQ)return kv;
+ /* offline: another voice may be saved on the phone */
+ if('caches' in window)try{const c=await caches.open('pronounce-audio-v1');for(const v of on)if(v!==kv&&await c.match(m[v])){if(q!==REQ)return kv;await playUrl(m[v],rate);return v}}catch(e){}
+ if(q===REQ)noSound();return kv}
 /* sentences: Kokoro file if there is one, else the device voice; the Slow/Normal setting applies here */
-async function speak(t,{kv,voice}={}){await KO_READY;const r=S.rate||1;if(KO[t])return {kv:await playKo(t,kv,r)};await say(t,{voice,rate:r});return {voice}}
+async function speak(t,{kv,voice}={}){const q=newReq();if(!q)return {kv,voice};await KO_READY;if(q!==REQ)return {kv,voice};const r=S.rate||1;if(KO[t])return {kv:await playKo(t,kv,r)};await say(t,{voice,rate:r});return {voice}}
 /* words: a Kokoro voice (sometimes a real US speaker); device voice only as fallback; always normal speed */
 async function playWord(w,src,{human:useHuman=true}={}){
+ const q=newReq();if(!q)return src;
  await KO_READY;
  const kos=koVoices(w);
  if(!src){
-  const h=useHuman?await human(w):null;
+  /* a slow or missing dictionary must not hold up the word */
+  const h=useHuman?await Promise.race([human(w),wait(kos.length?700:4000).then(()=>null)]):null;
   if(kos.length)src=(h&&Math.random()<1/(kos.length+1))?{h}:{kv:pick(kos)};
   else src={v:VOICES.length?pick(VOICES):null};
  }
- if(src.h)await playUrl(src.h);
- else if(src.kv&&KO[w])await playKo(w,src.kv);
+ if(q!==REQ)return src;
+ if(src.h){if(await playUrl(src.h)==='err'&&q===REQ){HUMAN.set(w,Promise.resolve(null));src=kos.length?{kv:pick(kos)}:{v:VOICES.length?pick(VOICES):null};if(src.kv)await playKo(w,src.kv);else await say(w,{voice:src.v,rate:.95})}}
+ else if(src.kv&&KO[w])src={kv:await playKo(w,src.kv)};
  else await say(w,{voice:src.v||(VOICES.length?pick(VOICES):null),rate:.95});
  return src;
 }
@@ -769,54 +794,69 @@ function dropClips(){CLIPS.forEach(u=>URL.revokeObjectURL(u));CLIPS=[];typeof BU
 let recState=null;
 function cancelRec(){const r=recState;if(!r)return;r.cancelled=true;try{r.rec.state!=='inactive'?r.rec.stop():r.stream.getTracks().forEach(t=>t.stop())}catch(e){}}
 addEventListener('pagehide',()=>{cancelRec();typeof stopListen==='function'&&stopListen();stopAudio();dropClips()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelRec();typeof stopListen==='function'&&stopListen();stopAudio()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){REQ++;cancelRec();typeof stopListen==='function'&&stopListen();stopAudio()}});
 let ASKING=false;
 async function startRec(onDone,maxMs=12000,onCancel){
- if(ASKING)return false;ASKING=true;const scr=SCREEN;
- stopAudio();
+ if(ASKING||recState)return false;ASKING=true;REQ++;const scr=SCREEN;
+ stopAudio();stopListen();
  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:S.nf?{echoCancellation:true,noiseSuppression:true,autoGainControl:true}:{echoCancellation:false,noiseSuppression:false,autoGainControl:true,channelCount:1}})}catch(e){ASKING=false;if(live(scr))alert0(e&&e.name==='NotFoundError'?'No microphone found.':'Microphone blocked. Allow it in Chrome (lock icon › Permissions) and try again.');return false}
  ASKING=false;
  /* you left the screen while the permission question was open: don't leave the microphone on */
  if(!live(scr)||document.hidden){stream.getTracks().forEach(t=>t.stop());return false}
  const mt=['audio/webm;codecs=opus','audio/mp4','audio/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));
- let rec;try{rec=new MediaRecorder(stream,mt?{mimeType:mt,audioBitsPerSecond:128000}:{})}catch(e){rec=new MediaRecorder(stream)}const parts=[];const st={rec,stream,cancelled:false,onCancel};
+ let rec;try{rec=new MediaRecorder(stream,mt?{mimeType:mt,audioBitsPerSecond:128000}:{})}catch(e){try{rec=new MediaRecorder(stream)}catch(_){stream.getTracks().forEach(t=>t.stop());alert0('Recording is not available in this browser.');return false}}const parts=[];const st={rec,stream,cancelled:false,onCancel};
  rec.ondataavailable=e=>e.data.size&&parts.push(e.data);
- rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());clearTimeout(st.t);if(recState===st)recState=null;if(st.cancelled){st.onCancel&&st.onCancel();return}const url=URL.createObjectURL(new Blob(parts,{type:rec.mimeType}));CLIPS.push(url);onDone(url)};
+ rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());clearTimeout(st.t);if(recState===st)recState=null;if(st.cancelled){st.onCancel&&st.onCancel();return}if(!parts.length){st.onCancel&&st.onCancel();if(live(scr))alert0('Nothing was recorded. Check the microphone and try again.');return}const url=URL.createObjectURL(new Blob(parts,{type:rec.mimeType}));CLIPS.push(url);onDone(url)};
  rec.start();st.t=setTimeout(()=>rec.state!=='inactive'&&rec.stop(),maxMs);recState=st;return true;
 }
+/* the button always says what the microphone is doing: off (microphone icon), opening, recording (red, with seconds), stopping.
+   Red appears only once the microphone is really open */
+const MICSVG='<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M8.5 21h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 function micButton(label,onClip,max){
- const b=document.createElement('button');b.className='mic';b.textContent='● '+label;
- b.onclick=async()=>{if(recState){const r=recState.rec;/* another button's recording is running */if(b.dataset.stopping||(!b.classList.contains('on')&&document.querySelector('.mic.on')))return;b.dataset.stopping=1;b.textContent='■ Stopping…';setTimeout(()=>{delete b.dataset.stopping;r.state!=='inactive'&&r.stop()},350);return}if(await startRec(url=>{b.classList.remove('on');b.textContent='● Record again';onClip(url)},max,()=>{b.classList.remove('on');b.textContent='● '+label})){b.classList.add('on');b.textContent='■ Stop'}};
+ const b=document.createElement('button');let st='off',iv=0,text=label;
+ const face=(x,t)=>{st=x;b.className='mic'+(x==='on'||x==='stopping'?' on':x==='opening'?' opening':'');b.innerHTML=(x==='off'?MICSVG:'')+`<span>${esc(t)}</span>`};
+ const off=t=>{clearInterval(iv);text=t||text;face('off',text)};off();
+ b.onclick=async()=>{
+  if(st==='on'){const r=recState&&recState.rec;if(!r)return off();face('stopping','■ Stopping…');clearInterval(iv);setTimeout(()=>r.state!=='inactive'&&r.stop(),350);return}
+  if(st!=='off'||recState||ASKING)return; /* opening, stopping, or another button is recording */
+  face('opening','Opening the microphone…');
+  if(!await startRec(url=>{off('Record again');onClip(url)},max,()=>off()))return off();
+  const t0=Date.now(),sec=()=>{const n=Math.floor((Date.now()-t0)/1000);face('on','■ Stop · '+Math.floor(n/60)+':'+String(n%60).padStart(2,'0'))};sec();
+  iv=setInterval(()=>{if(!b.isConnected)return clearInterval(iv);if(st==='on')sec()},250)};
  return b;
 }
 /* play your own clip louder if it was recorded quietly (peak raised toward the model's level, at most 6x); falls back to plain playback */
 let ACX=null;const BUF=new Map();
 async function playMine(url){
- if(!url)return;
+ if(!url)return;const q=newReq();if(!q)return;
  try{
   ACX=ACX||new (window.AudioContext||window.webkitAudioContext)();if(ACX.state==='suspended')await ACX.resume();
   let buf=BUF.get(url);if(!buf){buf=await ACX.decodeAudioData(await (await fetch(url)).arrayBuffer());BUF.set(url,buf)}
   let peak=0;for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i+=4){const v=Math.abs(d[i]);if(v>peak)peak=v}}
+  if(q!==REQ)return;
   const g=ACX.createGain();g.gain.value=peak>0?Math.min(.9/peak,6):1;
   stopAudio();
   return await new Promise(res=>{const src=ACX.createBufferSource();src.buffer=buf;src.connect(g).connect(ACX.destination);
    const a={pause(){try{src.stop()}catch(e){}},_done:res};CUR=a;src.onended=()=>{if(CUR===a)CUR=null;res()};src.start()});
- }catch(e){return playUrl(url,1)}
+ }catch(e){if(q===REQ)return playUrl(url,1)}
 }
 
 /* ---------- speech check (optional, uses Google servers) ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let SRCUR=null;
 function stopListen(){const r=SRCUR;SRCUR=null;if(r)try{r.abort()}catch(e){}}
-function listen(){return new Promise(res=>{stopListen();let r;try{r=new SR()}catch(e){return res(null)}SRCUR=r;r.lang='en-US';r.maxAlternatives=5;r.interimResults=false;let done=false;r.onresult=e=>{done=true;res([...e.results[0]].map(a=>a.transcript.toLowerCase()))};r.onerror=()=>{if(!done){done=true;res(null)}};r.onend=()=>{if(!done)res([])};try{r.start()}catch(e){return res(null)}setTimeout(()=>{try{r.stop()}catch(e){}},6000)})}
-const words=s=>s.toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(Boolean);
+function listen(){REQ++;return new Promise(ok=>{stopListen();const res=v=>{if(SRCUR===r)SRCUR=null;ok(v)};let r;try{r=new SR()}catch(e){return res(null)}SRCUR=r;r.lang='en-US';r.maxAlternatives=5;r.interimResults=false;let done=false;r.onresult=e=>{done=true;res([...e.results[0]].map(a=>a.transcript.toLowerCase()))};r.onerror=()=>{if(!done){done=true;res(null)}};r.onend=()=>{if(SRCUR===r)SRCUR=null;if(!done)res([])};try{r.start()}catch(e){return res(null)}setTimeout(()=>{try{r.stop()}catch(e){}},6000)})}
+/* Chrome writes numbers as digits and picks one spelling of words that sound the same */
+const SAME={by:'buy',bye:'buy',pi:'pie',be:'bee',b:'bee',p:'pea',c:'sea',see:'sea',ate:'eight',won:'one',to:'two',too:'two','for':'four',fore:'four',meat:'meet',wait:'weight',week:'weak',heal:'heel',sail:'sale',sell:'cell',right:'write',their:'there',"they're":'there',hour:'our',hole:'whole',no:'know',our:'our',piece:'peace',mail:'male',pail:'pale',steel:'steal',beat:'beet',feet:'feat',led:'lead',red:'read',threw:'through',weather:'whether',which:'witch',wear:'where',bear:'bare',pair:'pear',plane:'plain',okay:'ok'};
+const words=s=>words0(typed(s).join(' ')).map(w=>SAME[w]||w);
+const words0=s=>s.toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(Boolean);
 
 /* ---------- UI helpers ---------- */
 function alert0(msg){const d=document.createElement('div');d.className='banner';d.textContent=msg;app.prepend(d);setTimeout(()=>d.remove(),6000)}
 /* the phone's Back button: one history entry is kept while you are away from the Today tab, so Back returns to the app's home instead of closing it */
 let GUARD=!!(history.state&&history.state.g),SKIP=false,ATTOP=false,INTAB=false;
 let LEFT=null; /* the tab you opened something from: {tab, y, open modules}, so closing it brings you back to the same place */
-function h(html,{top=false,tab=false}={}){cancelRec();stopListen();stopAudio();
+function h(html,{top=false,tab=false}={}){REQ++;cancelRec();stopListen();stopAudio();
  if(INTAB&&!tab)LEFT={tab:TAB,y:scrollY,mods:[...app.querySelectorAll('details.mod')].map(d=>d.open)};
  const first=!SCREEN;SCREEN++;app.innerHTML=html;scrollTo(0,0);
  const q=$('q');if(q)q.setAttribute('aria-label','Close');
@@ -857,7 +897,7 @@ function melodyOf(show){
 function melodyHtml(m){return m.beats.map(b=>b.p?'<span class="mute">|</span>':b.s?'<b class="dum">DUM</b>':'<span class="da">da</span>').join(' ')+(m.rise?' <span class="mute">↗</span>':' <span class="mute">↘</span>')}
 /* synthesised hum: weak beats short, low and flat; strong beats long with an up-and-down pitch shape; gentle fall (or rise) at the end */
 function hum(m){
- stopAudio();
+ if(!newReq())return Promise.resolve();stopAudio();
  try{
   ACX=ACX||new (window.AudioContext||window.webkitAudioContext)();if(ACX.state==='suspended')ACX.resume();
   const o=ACX.createOscillator(),f=ACX.createBiquadFilter(),g=ACX.createGain();o.type='triangle';f.type='lowpass';f.frequency.value=900;
@@ -955,7 +995,7 @@ async function lwStart(round={n:0,ok:0,tot:0}){
  $('ck').onclick=()=>{
   const got=typed($('tx').value);if(!got.length){$('tx').focus();return}
   const ok=lcsMark(keyW,got),nOk=ok.filter(Boolean).length;
-  round.tot+=keyW.length;round.ok+=nOk;
+  round.tot+=keyW.length;round.ok+=nOk;round.n++;S.lw=S.lw||{n:0,ok:0,tot:0};S.lw.n++;S.lw.ok+=nOk;S.lw.tot+=keyW.length;save();logDay('w');
   $('ck').disabled=true;$('tx').readOnly=true;
   const out=$('out');
   out.innerHTML=`<div class="card"><p class="small" style="margin:0 0 6px"><b>${nOk}/${keyW.length} words.</b> <span class="mute">${nOk===keyW.length?'Every word. Nice ear.':'Red words were missed or misheard: replay and listen for them.'}</span></p>
@@ -979,10 +1019,9 @@ async function lwStart(round={n:0,ok:0,tot:0}){
   $('mic').append(micButton('Record',url=>{if(!live(my))return;clip=url;['mine','ab'].forEach(id=>$(id).disabled=false);playMine(url)},9000));
   $('mine').onclick=()=>playMine(clip);
   $('ab').parentNode.after(melodyGraph(s,()=>clip,()=>kv));
-  $('ab').onclick=async()=>{await speak(s,{kv});if(live(my)&&clip){await wait(300);await playMine(clip)}};
-  const finish=()=>{round.n++;S.lw=S.lw||{n:0,ok:0,tot:0};S.lw.n++;S.lw.ok+=nOk;S.lw.tot+=keyW.length;save();logDay('w')};
-  $('nx').onclick=()=>{finish();lwStart(round)};
-  $('fin').onclick=()=>{finish();dropClips();
+  $('ab').onclick=()=>inRow([()=>speak(s,{kv}),()=>playMine(clip)]);
+  $('nx').onclick=()=>lwStart(round);
+  $('fin').onclick=()=>{dropClips();
    h(`<h2>Listen &amp; write done</h2><div class="card"><div class="res"><span>Sentences</span><b>${round.n}</b></div><div class="res"><span>Words caught</span><b>${round.ok}/${round.tot}</b></div></div><div class="banner">Your recordings have been deleted.</div><button class="pri" id="h" style="width:100%">Home</button>`);$('h').onclick=home};
   out.scrollIntoView({behavior:'smooth',block:'start'});
  };
@@ -1088,13 +1127,13 @@ function twister(i){
  <div class="row"><button class="ghost" id="pv" ${i?'':'disabled'}>‹ Previous</button><button class="ghost" id="nx" ${i<TWISTERS.length-1?'':'disabled'}>Next ›</button></div>
  ${UBY[w.u]?`<p class="small" style="text-align:center"><a href="#" id="un">Practise the sound: ${esc(UBY[w.u].title)}</a></p>`:''}`);
  $('q').onclick=funHome;$('sp').append(speedCtl());
- const kos=koVoices(w.t),kv=kos.length?pick(kos):null;let run=0;
- $('pl').onclick=()=>{run++;speak(w.t,{kv})};
- $('ec').onclick=async()=>{const id=++run,ef=$('ef');for(let k=0;k<3;k++){if(id!==run||!live(my))return;ef.className='fb';ef.textContent='Listen…';const t0=Date.now();await speak(w.t,{kv});if(id!==run||!live(my))return;ef.className='fb ok';ef.textContent='Your turn';await wait(Math.max(1500,(Date.now()-t0)*1.3+500))}if(id===run&&live(my))ef.textContent=''};
+ const kos=koVoices(w.t),kv=kos.length?pick(kos):null;
+ $('pl').onclick=()=>speak(w.t,{kv});
+ $('ec').onclick=()=>echo(()=>speak(w.t,{kv}),$('ef'));
  let t0=0,iv=null,clip=null;
  const mb=micButton('Start',url=>{clearInterval(iv);if(!live(my))return;const sec=(Date.now()-t0-350)/1000;clip=url;$('mine').disabled=false;$('tm').textContent=sec.toFixed(1)+' s';
   S.tw=S.tw||{};const prev=S.tw[i];if(sec>2&&(!prev||sec<prev)){S.tw[i]=sec;save();$('bt').textContent=prev?'New best! (was '+prev.toFixed(1)+' s)':'First time saved.'}else $('bt').textContent=sec<=2?'Too short to count: say it three times, then Stop.':'Your best: '+prev.toFixed(1)+' s';logDay('t')},30000);
- const st=mb.onclick;mb.onclick=async()=>{const was=!!recState;await st();if(!was&&recState){run++;stopAudio();t0=Date.now();clearInterval(iv);iv=setInterval(()=>{if(!live(my))return clearInterval(iv);const tm=$('tm');if(tm)tm.textContent=((Date.now()-t0)/1000).toFixed(1)+' s'},100)}};
+ const st=mb.onclick;mb.onclick=async()=>{const was=!!recState;await st();if(!was&&recState){t0=Date.now();clearInterval(iv);iv=setInterval(()=>{if(!live(my))return clearInterval(iv);const tm=$('tm');if(tm)tm.textContent=((Date.now()-t0)/1000).toFixed(1)+' s'},100)}};
  $('mic').append(mb);$('mine').onclick=()=>playMine(clip);
  $('pv').onclick=()=>twister(i-1);$('nx').onclick=()=>twister(i+1);
  if($('un'))$('un').onclick=e=>{e.preventDefault();ruleCard(UBY[w.u])};
@@ -1290,13 +1329,11 @@ function labPair(gi,i,back,run){
  <div id="res" aria-live="polite"></div>
  <div class="row"><button class="ghost" id="pv">‹ All pairs</button><button class="ghost" id="nx">${(run?nextRun:i<g.p.length-1)?'Next pair ›':'Finish ›'}</button></div>`);
  $('q').onclick=()=>back?back():labHome();$('pv').onclick=labHome;$('nx').onclick=()=>run?(nextRun?labPair(...nextRun,back,run):home()):i<g.p.length-1?labPair(gi,i+1,back):labHome();
- /* nothing plays while the microphone is on, or the model's voice would be measured as yours; a new tap ends an older "Model, then me" */
- let cmpN=0;
  /* some model voices have hardly any puff, so P words use the ones that clearly do */
  const kv=w=>{const ok=koVoices(w),good=g.k==='p'?ok.filter(v=>['af_heart','af_bella','am_michael'].includes(v)):ok;return pick(good.length?good:ok)};
  [0,1].forEach(n=>{
-  $('md'+n).onclick=async()=>{cmpN++;await KO_READY;if(live(my)&&!recState)playWord(x[n],KO[x[n]]?{kv:kv(x[n])}:null,{human:false})};
-  $('me'+n).onclick=()=>{cmpN++;if(!recState)playMine(clip[n])};
+  $('md'+n).onclick=async()=>{await KO_READY;if(live(my))playWord(x[n],KO[x[n]]?{kv:kv(x[n])}:null,{human:false})};
+  $('me'+n).onclick=()=>playMine(clip[n]);
   $('mc'+n).append(micButton('Say '+x[n],async url=>{if(!live(my))return;clip[n]=url;m[n]=null;$('me'+n).disabled=false;$('st'+n).textContent='Measuring…';$('st'+n).className='small fb';$('res').innerHTML='';
    let r=null;try{const b=await decodeUrl(url);await wait(30);if(!live(my)||clip[n]!==url)return;r=measureWord(b.getChannelData(0),b.sampleRate)}catch(e){}
    if(!live(my)||clip[n]!==url)return;
@@ -1314,7 +1351,7 @@ function labPair(gi,i,back,run){
    ${was?`<p class="small" style="margin:10px 0 0"><b>${was[0]===dayStr()?'Last try':'Last time'}:</b> ${esc(num(was[1]))}. <b>Now:</b> ${esc(num(v.val))}.</p>`:''}
    <button class="ghost" id="cmp" style="width:100%;margin-top:12px">▶︎ Model, then me</button>
    ${q?`<p class="mute small" id="lq" style="margin:10px 0 0">It comes back on Today ${q.due<=labDay(1)?'tomorrow':'in a few days'}${v.ok?', to make sure it sticks':''}. <a href="#" id="nq">Don't bring it back</a></p>`:''}</div>`;
-  $('cmp').onclick=async()=>{if(recState)return;const sc=$('cmp'),run1=++cmpN,go=()=>live(my)&&sc.isConnected&&!recState&&!ASKING&&run1===cmpN;for(const n of [0,1]){if(!go())return;await playWord(x[n],KO[x[n]]?{kv:kv(x[n])}:null,{human:false});if(!go())return;await wait(200);if(!go())return;await playMine(clip[n]);if(!go())return;await wait(350)}};
+  $('cmp').onclick=()=>inRow([0,1].flatMap(n=>[()=>playWord(x[n],KO[x[n]]?{kv:kv(x[n])}:null,{human:false}),()=>playMine(clip[n])]),250);
   if(q)$('nq').onclick=e=>{e.preventDefault();delete S.labq[k];save();$('lq').textContent='OK, it won\'t come back.'};
   $('res').scrollIntoView({behavior:'smooth',block:'nearest'});
  }
@@ -1367,10 +1404,10 @@ function myWords(sel){
   <div class="row"><button class="pri" id="md">▶︎ Model</button><button id="mine" disabled>▶︎ Me</button><button id="ab" disabled>▶︎ Both</button></div><div id="mic" style="margin-top:10px"></div>
   <p class="mute small" style="margin:8px 0 0">${kt?'Model: the app\'s American voices.':single?'Model: a real US recording if the dictionary has one, otherwise your phone\'s voice.':'Model: your phone\'s voice (not as natural as the app\'s voices).'}</p>
   <p class="small" style="margin:8px 0 0">${yglish(w)}</p><div class="row" style="margin-top:8px"><button class="ghost" id="sv">${S.my.includes(w)?'✓ Saved · remove':'☆ Save to my words'}</button></div></div>`;
-  let src=null,clip=null;const model=async()=>{if(kt)src=await playWord(kt,src||undefined,{human:false});else if(single)src=await playWord(w,src||undefined);else await say(w,{rate:.95})};
+  let src=null,clip=null;const model=async()=>{if(kt)src=await playWord(kt,src||undefined,{human:false});else if(single)src=await playWord(w,src||undefined);else await speak(w)};
   $('md').onclick=model;model();
   $('mic').append(micButton('Record',url=>{if(!live(my))return;clip=url;['mine','ab'].forEach(id=>$(id).disabled=false);playMine(url)},12000));
-  $('mine').onclick=()=>playMine(clip);$('ab').onclick=async()=>{await model();if(live(my)&&clip){await wait(250);await playMine(clip)}};
+  $('mine').onclick=()=>playMine(clip);$('ab').onclick=()=>inRow([model,()=>playMine(clip)]);
   if(kt)$('mic').after(melodyGraph(kt,()=>clip));
   $('sv').onclick=()=>{if(S.my.includes(w))S.my=S.my.filter(x=>x!==w);else S.my=S.my.concat(w).slice(-100);save();list();$('sv').textContent=S.my.includes(w)?'✓ Saved · remove':'☆ Save to my words'}};
  $('go').onclick=()=>open($('mw').value);$('mw').onkeydown=e=>{if(e.key==='Enter')open($('mw').value)};
@@ -1397,6 +1434,7 @@ function home(tab){
  LEFT=null;
 }
 function tabToday(T){
+ DRAWN=dayStr();
  const t=S.test;
  let tgt='';
  if(t){const weak=Object.entries(t.byUnit).filter(([u,v])=>v.ok<v.n).map(([u])=>(UBY[u]||{}).title||u);tgt=`<details class="card small"><summary>Your targets from the test${weak.length?' · '+weak.length:''}</summary><p style="margin:8px 0 0">${weak.length?esc(weak.join(' · ')):'None missed in listening. Work through the course in order, and listen closely to your own recordings.'}</p></details>`}
@@ -1493,8 +1531,8 @@ function tabSettings(T,my){
  const pst=$('pst');
  $('ex').onclick=()=>{const b=new Blob([JSON.stringify({app:'pronounce',v:1,saved:new Date().toISOString(),state:S},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='pronounce-backup-'+dayStr()+'.json';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);pst.textContent='Backup saved to your downloads.'};
  $('im').onclick=()=>$('imf').click();
- if($('un'))$('un').onclick=()=>{try{const o=JSON.parse(localStorage.getItem(KEY+'.undo'));if(!o||typeof o.units!=='object')throw 0;localStorage.setItem(KEY+'.undo',JSON.stringify(S));S=o;save();home('today')}catch(e){pst.textContent='Nothing to undo.'}};
- $('imf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const txt=await f.text();e.target.value='';try{const j=JSON.parse(txt);if(j.app!=='pronounce'||!j.state||typeof j.state.units!=='object')throw 0;localStorage.setItem(KEY+'.undo',JSON.stringify(S));S=Object.assign({units:{},test:null,sr:false,rate:1,off:['af_nicole','am_puck']},j.state);save();pst.textContent='Restored the backup from '+(j.saved||'').slice(0,10)+'.';setTimeout(()=>home('settings'),900)}catch(_){pst.textContent='That file is not a Pronounce backup.'}};
+ if($('un'))$('un').onclick=()=>{try{const o=JSON.parse(localStorage.getItem(KEY+'.undo'));if(!o||!o.units||typeof o.units!=='object')throw 0;localStorage.setItem(KEY+'.undo',JSON.stringify(S));S=o;save();home('today')}catch(e){pst.textContent='Nothing to undo.'}};
+ $('imf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const txt=await f.text();e.target.value='';try{const j=JSON.parse(txt);if(j.app!=='pronounce'||!j.state||!j.state.units||typeof j.state.units!=='object')throw 0;localStorage.setItem(KEY+'.undo',JSON.stringify(S));S=Object.assign({units:{},test:null,sr:false,rate:1,off:['af_nicole','am_puck']},j.state);save();pst.textContent='Restored the backup from '+(j.saved||'').slice(0,10)+'.';setTimeout(()=>home('settings'),900)}catch(_){pst.textContent='That file is not a Pronounce backup.'}};
  $('rs').onclick=()=>{const b=$('rs');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to erase all progress';pst.textContent='This deletes your scores, streak and review list on this phone. You can undo it once from here.';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Reset all progress'}},5000);return}
   localStorage.setItem(KEY+'.undo',JSON.stringify(S));S={units:{},test:null,sr:S.sr,rate:S.rate,off:S.off,nf:S.nf};save();home('today')};
  const dls=$('dls');
@@ -1509,7 +1547,7 @@ function tabSettings(T,my){
   vs.forEach(v=>{const r=document.createElement('div');r.className='top';r.style.margin='4px 0';
    r.innerHTML=`<label class="toggle"><input type="checkbox" ${(S.off||[]).includes(v)?'':'checked'}> ${esc(VOICE_NAMES[v]||v)}</label>`;
    const b=document.createElement('button');b.className='ghost';b.textContent='▶︎';b.setAttribute('aria-label','Hear '+(VOICE_NAMES[v]||v));
-   b.onclick=()=>{const m=KO['Pay attention.']||{};playUrl(m[v]||KO.happy[v])};
+   b.onclick=()=>{if(!newReq())return;const m=KO['Pay attention.']||{};playUrl(m[v]||KO.happy[v])};
    r.querySelector('input').onchange=e=>{S.off=(S.off||[]).filter(x=>x!==v);if(!e.target.checked)S.off.push(v);save()};
    r.append(b);vl.append(r)})});
 }
@@ -1536,18 +1574,18 @@ function lcRound(items,{title,stepN,onEnd,count,first=[],keep,from}){
   const o=$('o');
   const hint=hintFor(it);if(hint){const hb=document.createElement('button');hb.className='ghost hintb';hb.textContent='💡 Hint';hb.onclick=()=>{$('hn').innerHTML=`<p class="hint">💡 ${esc(hint)}</p>`};$('hn').append(hb)}
   if(!pair)o.style.gridTemplateColumns=`repeat(${it.stress?opts.length:Math.min(opts.length,opts.some(x=>x.length>5)?2:3)},minmax(0,1fr))`;
-  if(opts.some(x=>x.length>10)||opts.length>4)o.classList.add('wd');
+  if(opts.some(x=>x.length>10)||opts.length>4||(it.stress&&opts.length>3))o.classList.add('wd');
   if(!pair&&it.word)o.classList.add('wd');
   const ai=pair?opts.indexOf(target):it.ai;
   opts.forEach((w,k)=>{const b=document.createElement('button');b.textContent=w;b.onclick=async()=>{if(answered||!live(my))return;answered=true;const right=k===ai;if(right)ok++;if(!right&&hint)$('hn').innerHTML=`<p class="hint">💡 ${esc(hint)}</p>`;else if(right){const hb=app.querySelector('.hintb');if(hb)hb.remove()}log.push({it,set:pair?it:[it.play||it.show],target:pair?target:(it.play||it.show),right,noaudio:!pair&&!!it.noaudio});if(keep)keep({trials,i:i+1,log});b.classList.add(right?'right':'wrong');o.children[ai].classList.add('right');const fb=$('fb');fb.className='fb '+(right?'ok':'no');
    const nx=()=>{if(!live(my))return;const n=document.createElement('button');n.className='acc';n.style.width='100%';n.textContent='Next';n.onclick=()=>{i++;next()};$('nx').append(n);n.scrollIntoView({block:'nearest'})};
    if(!pair){fb.textContent=(right?'Right: ':'It was: ')+it.show;nx();if(!it.noaudio)await playWord(target,src);return}
    fb.textContent=right?'Right. Compare them, same voice:':'It was “'+target+'”. Compare them, same voice:';
-   const cmp=src&&src.h?null:src;let auto=true;
+   const cmp=src&&src.h?null:src;
    const rp=document.createElement('div');rp.className='row';rp.style.marginTop='10px';
-   opts.forEach(x=>{const r=document.createElement('button');r.textContent='▶︎ '+x;if(x.length>8){r.style.whiteSpace='normal';r.style.fontSize='15px'}r.onclick=()=>{auto=false;playWord(x,cmp||undefined)};rp.append(r)});
+   opts.forEach(x=>{const r=document.createElement('button');r.textContent='▶︎ '+x;if(x.length>8){r.style.whiteSpace='normal';r.style.fontSize='15px'}r.onclick=()=>playWord(x,cmp||undefined);rp.append(r)});
    fb.after(rp);nx();
-   for(const x of opts){if(!live(my)||!auto)return;await playWord(x,cmp||undefined);if(!auto)return;await wait(250)}
+   await inRow(opts.map(x=>()=>playWord(x,cmp||undefined)),250);
   };o.append(b)});
   if(!pair&&it.noaudio)return;
   await KO_READY;if(!live(my))return;
@@ -1576,7 +1614,7 @@ async function cafeLoad(){
 }
 /* one word inside the noise: noise starts first, the word comes after 0.7 s */
 async function playNoisy(url,db){
- const my=SCREEN;const noise=await cafeLoad(),word=await decodeUrl(url);if(ACX.state==='suspended')await ACX.resume();if(!live(my))return;
+ const q=newReq();if(!q)return;const noise=await cafeLoad(),word=await decodeUrl(url);if(ACX.state==='suspended')await ACX.resume();if(q!==REQ)return;
  stopAudio();
  const wr=rmsOf(word.getChannelData(0)),ng=wr/.1/Math.pow(10,db/20),t=ACX.currentTime+.05,end=t+.7+word.duration+.5;
  const peak=b=>{const d=b.getChannelData(0);let p=0;for(let i=0;i<d.length;i++)p=Math.max(p,Math.abs(d[i]));return p};
@@ -1606,7 +1644,7 @@ async function cafeRound(u,then){
   <h2>${name}</h2><p class="mute">Which word did you hear?</p>
   <div class="card"><div class="pb"><button class="playbig" id="again" aria-label="Play again"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></button><span class="mute small">Play again</span></div><div class="opts" id="o"></div><div class="fb" id="fb"></div></div><div id="nx"></div>`);
   quit();let answered=false;
-  const play=()=>playNoisy(url,db).catch(()=>playUrl(url));
+  const play=()=>playNoisy(url,db).catch(()=>{if(live(my))noSound()});
   $('again').onclick=play;
   shuffle(pair).forEach(w=>{const b=document.createElement('button');b.textContent=w;b.dataset.w=w;b.onclick=()=>{if(answered)return;answered=true;stopAudio();const right=w===target;if(right)got[lv]++;
    b.classList.add(right?'right':'wrong');$('o').querySelectorAll('button').forEach(x=>{if(x.dataset.w===target)x.classList.add('right')});
@@ -1640,6 +1678,10 @@ function talkRound(u,then){
   $('mine').onclick=()=>playMine(clip)},60000));
  tick=setInterval(()=>{if(!live(my)){clearInterval(tick);return}const el=$('tm');if(recState&&!recState.cancelled){recState.t0=recState.t0||Date.now();const s=Math.floor((Date.now()-recState.t0)/1000);el.textContent=s<30?s+' s of 30':s+' s. Good, finish your sentence.'}else if(el.textContent)el.textContent=''},250);
 }
+
+/* the app stays open in the background for days: on a new day, draw the tab again so the plan, reviews and streak are today's */
+let DRAWN='';
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&INTAB&&TAB==='today'&&DRAWN!==dayStr())home('today')});
 
 /* ---------- unit session ---------- */
 function ruleCard(u){
@@ -1710,14 +1752,15 @@ function sayRound(u0,res,from,extra){
   let src=null,clip=null;
   const model=async()=>{src=await playWord(w,src||undefined)};
   $('model').onclick=model;model();
-  $('mic').append(micButton('Record',url=>{if(!live(my))return;clip=url;['mine','ab'].forEach(id=>$(id).disabled=false);playMine(url);showRate()},4000));
+  $('mic').append(micButton('Record',url=>{if(!live(my))return;clip=url;['mine','ab'].forEach(id=>$(id).disabled=false);playMine(url);showRate()},3500+w.split(' ').length*700));
   $('mine').onclick=()=>playMine(clip);
-  $('ab').onclick=async()=>{await model();if(live(my)&&clip){await wait(250);await playMine(clip)}};
+  $('ab').onclick=()=>inRow([model,()=>playMine(clip)]);
   if(KO[w]&&/\s/.test(w))$('mic').after(melodyGraph(w,()=>clip,()=>src&&src.kv));
   {const yg=document.createElement('p');yg.className='small';yg.style.cssText='text-align:center;margin:10px 0 0';yg.innerHTML=yglish(w);$('fb').after(yg)}
-  if(S.sr&&SR){const c=document.createElement('button');c.className='ghost';c.style.width='100%';c.textContent='Rough check: what did Chrome hear?';c.onclick=async()=>{cancelRec();stopAudio();const fb=$('fb');fb.className='fb';fb.textContent='Listening… say “'+w+'”';const alts=await listen();if(!live(my))return;if(alts===null){fb.className='fb no';fb.textContent='Speech check unavailable right now.';return}
+  if(S.sr&&SR){const c=document.createElement('button');c.className='ghost';c.style.width='100%';c.textContent='Rough check: what did Chrome hear?';c.onclick=async()=>{if(recState||ASKING||SRCUR)return;stopAudio();const fb=$('fb');c.textContent='● Chrome is listening…';c.classList.add('hot');fb.className='fb';fb.textContent='Listening… say “'+w+'”';const alts=await listen();if(!live(my))return;c.textContent='Rough check: what did Chrome hear?';c.classList.remove('hot');if(recState||ASKING){fb.textContent='';return}if(alts===null){fb.className='fb no';fb.textContent='Speech check unavailable right now.';return}
+   if(!alts.length){fb.className='fb no';fb.textContent='Chrome heard nothing. Try again, a little louder.';return}
    const target=words(w),first=words(alts[0]||''),any=alts.flatMap(words);
-   const hit=target.every(x=>first.includes(x)),heardP=partner.find(p=>first.includes(p));
+   const hit=target.every(x=>first.includes(x)),heardP=partner.find(p=>words(p).every(x=>first.includes(x)));
    sr.push({w,hit});
    fb.className='fb '+(hit?'ok':'no');
    fb.textContent=hit?'Understood: “'+w+'”.':heardP?'Heard “'+heardP+'” — '+u.check:(target.every(x=>any.includes(x))?'Close: “'+w+'” was a later guess. Heard “'+(alts[0]||'…')+'”.':'Heard “'+(alts[0]||'nothing')+'”. Try again.');showRate()};
@@ -1745,15 +1788,13 @@ function useRound(u,res,at=0){
   $('sp').append(speedCtl());
   {const mc=melodyCard(SHOW[s]);if(mc)$('mic').before(mc)}
   quit();
-  const v=VOICES.length?pick(VOICES):null;let kv=null,clip=null,run=0;
+  const v=VOICES.length?pick(VOICES):null;let kv=null,clip=null;const one=()=>speak(s,{kv,voice:v});
   KO_READY.then(()=>{const kos=koVoices(s);kv=kos.length?pick(kos):null});
-  $('once').onclick=()=>{run++;speak(s,{kv,voice:v})};
-  $('loop').onclick=async()=>{const id=++run;for(let k=0;k<4;k++){if(id!==run||!live(my))return;await speak(s,{kv,voice:v});if(id!==run||!live(my))return;await wait(700)}};
-  $('echo').onclick=async()=>{const id=++run,ef=$('ef');for(let k=0;k<3;k++){if(id!==run||!live(my))return;ef.className='fb';ef.textContent='Listen…';const t0=Date.now();await speak(s,{kv,voice:v});if(id!==run||!live(my))return;ef.className='fb ok';ef.textContent='Your turn: say it';await wait(Math.max(1500,(Date.now()-t0)*1.3+500));}if(id===run&&live(my)){ef.className='fb';ef.textContent='Compare:';await speak(s,{kv,voice:v});if(id===run&&live(my))ef.textContent=''}};
-  $('mic').append(micButton('Record one take',url=>{if(!live(my))return;run++;clip=url;['mine','ab'].forEach(id=>$(id).disabled=false);playMine(url)},9000));
-  $('mine').onclick=()=>{run++;playMine(clip)};
+  $('once').onclick=one;$('loop').onclick=()=>inRow([one,one,one,one],700);$('echo').onclick=()=>echo(one,$('ef'),true);
+  $('mic').append(micButton('Record one take',url=>{if(!live(my))return;clip=url;['mine','ab'].forEach(id=>$(id).disabled=false);playMine(url)},Math.max(9000,3000+s.split(' ').length*900)));
+  $('mine').onclick=()=>playMine(clip);
   $('ab').parentNode.after(melodyGraph(s,()=>clip,()=>kv));
-  $('ab').onclick=async()=>{const id=++run;await speak(s,{kv,voice:v});if(id===run&&live(my)&&clip){await wait(300);await playMine(clip)}};
+  $('ab').onclick=()=>inRow([one,()=>playMine(clip)]);
   $('nx').onclick=()=>{i++;next()};
  };
  next();
